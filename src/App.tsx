@@ -1,0 +1,684 @@
+"use client";
+import React, { useEffect, useState, useRef, useMemo } from "react";
+import {
+  Warehouse, LogOut, ChevronLeft, House,
+  BookOpen,
+  Plus,
+  CalendarDays,
+  Menu,
+  ChevronDown,
+  ArrowRight,
+  ArrowDownLeft,
+  ArrowUpRight,
+  Receipt,
+  FilePlus,
+  Files,
+  Camera,
+  Check,
+  Search,
+} from "lucide-react";
+import { Book, today, month, end, shift, kinds, active, Kind } from "./model";
+import { ledger, report } from "./accounting";
+import { repository } from "./repository";
+import {
+  AppContext,
+  Context,
+  Route,
+  useApp,
+  Field,
+  Row,
+  Primary,
+  Range,
+  wh,
+  Link,
+  Directory,
+  validMessage,
+} from "./ui";
+import { Brand } from "./Studio";
+import { Finance } from "./Finance";
+import { Settings, Setup } from "./Settings";
+import { EntryForm } from "./EntryForm";
+import { Planner, Alerts } from "./Planner";
+import { Documents } from "./Documents";
+import { SearchPage } from "./Search";
+const destinations = [
+  ["home", "الرئيسية", House],
+  ["accounts", "الحسابات", BookOpen],
+  ["add", "إضافة", Plus],
+  ["manager", "يومي", CalendarDays],
+  ["more", "المزيد", Menu],
+] as const;
+const titles: Record<string, string> = {
+  accounts: "الحسابات",
+  manager: "يومي",
+  more: "المزيد",
+  cash: "الصندوق",
+  debts: "الذمم",
+  sale: "المبيعات",
+  buy: "المشتريات",
+  expense: "المصاريف",
+  reports: "التقارير",
+  projection: "المتاح بعد سداد المستحقات",
+  detail: "تفاصيل الحركة",
+  contact: "كشف حساب",
+  review: "مراجعة الحركات",
+  admin: "الإدارة",
+  warehouses: "المستودعات والمخزون",
+  warehouse: "المخزون",
+  product: "بطاقة الصنف",
+  companies: "الشركات والمستندات",
+  documents: "مركز المستندات",
+  document: "إعداد المستند",
+  preview: "معاينة المستند",
+  capture: "تصوير فاتورة",
+  search: "البحث",
+  ask: "اسأل دفتري",
+  task: "الموعد والمهمة",
+  contacts: "الشركات والأشخاص",
+  audit: "سجل التعديلات",
+  backup: "النسخ الاحتياطي",
+  settings: "الإعدادات",
+  success: "تم الحفظ",
+  correct: "تصحيح الحركة",
+  accountList: "حسابات الدفع",
+  opening: "الأرصدة الافتتاحية",
+  edit: "تعديل البيانات",
+  files: "المرفقات",
+};
+const paths = (p: string) =>
+  ["manager", "admin"].includes(p) ? "/" + p + "/" : "/";
+export default function App() {
+  const [direction,move]=useState('enter');
+  const [b, setBook] = useState<Book>(),
+    [demo, setDemo] = useState(false),
+    [w, setW] = useState(""),
+    [route, setRoute] = useState<Route>({ page: "home" }),
+    [error, setError] = useState(""),
+    [toast, setToast] = useState(""),
+    [hidden, hide] = useState(false),
+    [pending, busy] = useState(false),
+    [modal, setModal] = useState(""),
+    [dates, setDates] = useState([month(), end()]),
+    [clock, tick] = useState("");
+  const repo = useMemo(() => repository(demo), [demo]),
+    dirty = useRef(false),
+    reviewBack = useRef<(() => void) | null>(null),
+    returning = useRef(false),
+    saving = useRef(false),
+    retry = useRef<() => void>(null),
+    top = useRef<HTMLElement>(null),
+    invoker = useRef<HTMLElement>(null);
+  useEffect(() => {
+    if (b) document.title = b.profile.title;
+  }, [b]);
+  const [from, to] = dates;
+  const l = useMemo(() => b && ledger(b), [b, clock.slice(0, 10)]),
+    r = useMemo(() => b && l && report(b, l, w, from, to), [b, l, w, from, to]);
+  useEffect(() => {
+    const test = new URLSearchParams(location.search).has("demo");
+    setDemo(test);
+    const page = location.pathname.split("/")[1] || "home",
+      initial = {
+        page: page === "admin" || page === "manager" ? page : "home",
+      };
+    setRoute(initial);
+    history.scrollRestoration = "manual";
+    history.replaceState(
+      { ...history.state, app: initial, depth: 0, modal: "", y: 0 },
+      "",
+    );
+    repository(test)
+      .load()
+      .then((data) => {
+        setBook(data);
+        setW(active(data.warehouses)[0]?.id || "");
+      })
+      .catch(() =>
+        setError(
+          "تعذّر فتح السجل المحلي. تأكد من توفر مساحة والتخزين في المتصفح.",
+        ),
+      );
+    if (process.env.NODE_ENV === "production" && "serviceWorker" in navigator)
+      navigator.serviceWorker
+        .register("/sw.js")
+        .catch(() => setToast("تعذّر تجهيز وضع دون اتصال"));
+    const timer = setInterval(() => tick(today() + " " + Date.now()), 30000);
+    let last = 0,
+      travel = 0,
+      frame = 0;
+    const scroll = () => {
+      if (frame) return;
+      frame = requestAnimationFrame(() => {
+        frame = 0;
+        const y = Math.max(
+            0,
+            Math.min(
+              scrollY,
+              document.documentElement.scrollHeight - innerHeight,
+            ),
+          ),
+          delta = y - last;
+        last = y;
+        if (delta * travel < 0) travel = 0;
+        travel += delta;
+        if (y <= 1 || travel < -10) top.current?.classList.remove("away");
+        else if (travel > 24 && y > 24) top.current?.classList.add("away");
+      });
+    };
+    const resize = () => {
+      const v = visualViewport;
+      if (v) {
+        document.documentElement.style.setProperty("--vh", v.height + "px");
+        document.documentElement.style.setProperty(
+          "--kb",
+          Math.max(0, innerHeight - v.height - v.offsetTop) + "px",
+        );
+      }
+    };
+    resize();
+    visualViewport?.addEventListener("resize", resize);
+    visualViewport?.addEventListener("scroll", resize);
+    addEventListener("scroll", scroll, { passive: true });
+    function unload(e: BeforeUnloadEvent) {
+      if (dirty.current) {
+        e.preventDefault();
+        e.returnValue = true;
+      }
+    }
+    addEventListener("beforeunload", unload);
+    return () => {
+      clearInterval(timer);
+      removeEventListener("scroll", scroll);
+      removeEventListener("beforeunload", unload);
+      visualViewport?.removeEventListener("resize", resize);
+      visualViewport?.removeEventListener("scroll", resize);
+    };
+  }, []);
+  useEffect(() => {
+    const pop = () => {
+      if (returning.current) {
+        returning.current = false;
+        return;
+      }
+      if (reviewBack.current) {
+        reviewBack.current();
+        returning.current = true;
+        history.forward();
+        return;
+      }
+      const s = history.state;
+      if (!s?.app) return;
+      if (
+        !modal &&
+        dirty.current &&
+        !confirm("مغادرة النموذج وإلغاء التغييرات؟")
+      ) {
+        returning.current = true;
+        history.forward();
+        return;
+      }
+      if (!modal) dirty.current = false;
+      setModal(s.modal || "");
+      if(!modal)move('return');
+      setRoute(s.app);
+      setError("");
+      top.current?.classList.remove("away");
+      requestAnimationFrame(() => {
+        window.scrollTo(0, s.y || 0);
+        if (modal) invoker.current?.focus({ preventScroll: true });
+      });
+    };
+    addEventListener("popstate", pop);
+    return () => removeEventListener("popstate", pop);
+  }, [modal]);
+  useEffect(() => {
+    if (!toast) return;
+    const id = setTimeout(() => setToast(""), 4000);
+    return () => clearTimeout(id);
+  }, [toast]);
+  function remember() {
+    history.replaceState({ ...history.state, y: scrollY }, "");
+  }
+  const go: Context["go"] = (page, params = {}, replace = false) => {
+    if (dirty.current && !confirm("مغادرة النموذج وإلغاء التغييرات؟")) return;
+    dirty.current = false;
+    setError("");
+    const next = { page, ...params };
+    if (!modal) remember();
+    const swap = !!modal || replace;
+    history[swap ? "replaceState" : "pushState"](
+      {
+        ...history.state,
+        app: next,
+        modal: "",
+        filters: {},
+        depth: (history.state.depth || 0) + (swap ? 0 : 1),
+        y: 0,
+      },
+      "",
+      paths(page) + (demo ? "?demo" : ""),
+    );
+    const before=destinations.findIndex(t=>t[0]===route.page),after=destinations.findIndex(t=>t[0]===page)
+    move(before>=0&&after>=0?after>before?'next':'previous':'enter')
+    setRoute(next);
+    setModal("");
+    top.current?.classList.remove("away");
+    window.scrollTo(0, 0);
+  };
+  const back = () =>
+    reviewBack.current
+      ? reviewBack.current()
+      : history.state?.depth
+        ? history.back()
+        : go("home", {}, true);
+  function sheet(name: string) {
+    if (!modal) {
+      invoker.current = document.activeElement as HTMLElement;
+      remember();
+    }
+    history[modal ? "replaceState" : "pushState"](
+      {
+        ...history.state,
+        modal: name,
+        depth: history.state.depth + (modal ? 0 : 1),
+      },
+      "",
+    );
+    setModal(name);
+  }
+  const save: Context["save"] = async (fn, c, files, restore) => {
+    if (!b || saving.current) return false;
+    saving.current = true;
+    busy(true);
+    setError("");
+    try {
+      const copy = structuredClone(b);
+      fn(copy);
+      const next = await repo.save(copy, c, files, restore);
+      setBook(next);
+      if (!files || restore) dirty.current = false;
+      return true;
+    } catch (err) {
+      setError(validMessage(err));
+      retry.current = () => {
+        void save(fn, c, files, restore).then((ok) => {
+          if (ok) go("home", {}, true);
+        });
+      };
+      return false;
+    } finally {
+      saving.current = false;
+      busy(false);
+    }
+  };
+  if (!b || !r || !l)
+    return (
+      <main role="status" className="loader"><Brand/>
+        {error || "—"}
+        {error && <Link on={() => location.reload()}>إعادة المحاولة</Link>}
+      </main>
+    );
+  const page = route.page,
+    setup = !b.warehouses.length;
+
+  const editor = [
+    "entry",
+    "edit",
+    "task",
+    "document",
+    "capture",
+    "settings",
+    "correct",
+  ].includes(page);
+  const selected = destinations.some((a) => a[0] === page)
+    ? page
+    : [
+          "cash",
+          "debts",
+          "sale",
+          "buy",
+          "expense",
+          "reports",
+          "projection",
+          "detail",
+          "contact",
+        ].includes(page)
+      ? "accounts"
+      : page === "task"
+        ? "manager"
+        : "more";
+  const value: Context = {
+    b,
+    l,
+    r,
+    w,
+    from,
+    to,
+    repo,
+    route,
+    demo,
+    hidden,
+    pending,
+    go,
+    back,
+    sheet,
+    save,
+    dirty,
+    reviewBack,
+    switchW: (id) => {
+      setW(id);
+      history.replaceState({ ...history.state, filters: {} }, "");
+      if (["warehouse", "product"].includes(page) && modal)
+        go(id ? "warehouse" : "warehouses", { id, w: id }, true);
+    },
+    privacy: () => hide(!hidden),
+    period: (a, c) => setDates([a, c]),
+    notify: setToast,
+  };
+  const title = page === "entry" ? kinds[route.kind as Kind] : titles[page];
+  return (
+    <AppContext.Provider value={value}>
+      <div data-page={setup?"setup":page} data-motion={direction} className={"shell " + (editor || setup ? "editing" : "")}>
+        {!setup && (
+          <header ref={top}>
+            <div className="bar">
+              {page !== "home" && (
+                <button aria-label="رجوع" className="icon" onClick={back}>
+                  <ArrowRight />
+                </button>
+              )}
+              <button
+                className="warehouse"
+                disabled={editor}
+                onClick={() => sheet("warehouse")}
+              >
+                <Warehouse/><span>{wh(b, editor ? (route.w ?? w) : w)}</span>
+                {!editor && <ChevronDown size={18} />}
+              </button>
+              {page === "home" ||
+              ["cash", "reports", "buy", "sale", "expense"].includes(page) ? (
+                <button className="period" onClick={() => sheet("period")}>
+                  <CalendarDays/>{from === month() && to === end() ? (
+                    "هذا الشهر"
+                  ) : (
+                    <bdi>{from.slice(0, 7)}</bdi>
+                  )}
+                  <ChevronDown size={16} />
+                </button>
+              ) : (
+                !editor && (
+                  <button
+                    aria-label="بحث"
+                    className="icon"
+                    onClick={() => go("search")}
+                  >
+                    <Search />
+                  </button>
+                )
+              )}
+            {demo && <button className="demo" aria-label="بيانات تجريبية · خروج" onClick={()=>location.assign("/")}><span>تجريبي</span><LogOut/></button>}
+            </div>
+          </header>
+        )}
+        <main key={JSON.stringify(route) + (editor ? "" : w)}>
+          {setup ? (
+            <Setup />
+          ) : (
+            <>
+              {title && <h1 className="view-title">{title}</h1>}
+              <Screen />
+            </>
+          )}
+        </main>
+        {!editor && !setup && (
+          <nav aria-label="التنقل الرئيسي">
+            <div className="nav-logo"><Brand name={b.profile.title}/></div>
+            <div className="nav-items" style={{'--tab':destinations.findIndex(([id])=>selected===id)} as React.CSSProperties}>
+            <span aria-hidden="true" className="nav-indicator"/>
+              {destinations.map(([id, label, Icon]) => (
+                <button
+                  key={id}
+                  aria-current={selected === id ? "page" : undefined}
+                  aria-expanded={id==="add"?modal==="add":undefined}
+                  aria-label={label}
+                  onClick={() => (id === "add" ? sheet("add") : go(id))}
+                >
+                  {id === "add" ? (
+                    <span className="plus">
+                      <Icon /><span>إضافة</span>
+                    </span>
+                  ) : (
+                    <>
+                      <Icon />
+                      <span>{label}</span>
+                    </>
+                  )}
+                </button>
+              ))}
+            </div>
+          </nav>
+        )}
+        {modal && <Sheet type={modal} />}
+        {toast && (
+          <div className="toast" role="status">
+            {toast}
+          </div>
+        )}
+        {error && (
+          <div className="toast error" role="alert">
+            {error}{" "}
+            {error.startsWith("تعذّر") && (
+              <Link on={() => retry.current?.()}>إعادة المحاولة</Link>
+            )}
+            <Link on={() => setError("")}>إغلاق</Link>
+          </div>
+        )}
+        {!setup && !editor && !modal && <Alerts clock={clock} />}
+      </div>
+    </AppContext.Provider>
+  );
+}
+function Screen() {
+  const { route, go } = useApp();
+  switch (route.page) {
+    case "accounts":
+      return (
+        <Directory
+          items={[
+            ["الصندوق", "cash"],
+            ["الذمم", "debts"],
+            ["المشتريات", "buy"],
+            ["المبيعات", "sale"],
+            ["المصاريف", "expense"],
+            ["التقارير", "reports"],
+          ]}
+        />
+      );
+    case "more":
+      return (
+        <Directory
+          items={[
+            ["المستودعات والمخزون", "warehouses"],
+            ["الشركات والمستندات", "companies"],
+            ["اسأل دفتري", "ask"],
+            ["الإدارة", "admin"],
+            ["البحث", "search"],
+          ]}
+        />
+      );
+    case "companies":
+      return (
+        <Directory
+          items={[
+            ["الشركات والأشخاص", "contacts"],
+            ["مركز المستندات", "documents"],
+            ["تصوير فاتورة", "capture"],
+            ["المرفقات", "files"],
+          ]}
+        />
+      );
+    case "entry":
+      return <EntryForm />;
+    case "manager":
+    case "task":
+      return <Planner />;
+    case "documents":
+    case "document":
+    case "preview":
+    case "capture":
+    case "files":
+      return <Documents />;
+    case "ask":
+    case "search":
+      return <SearchPage />;
+    case "success":
+      return (
+        <>
+          <div className="success-art" aria-hidden="true"><svg viewBox="0 0 100 100"><circle cx="50" cy="50" r="43" pathLength="1"/><path pathLength="1" d="M29 51l14 14 30-31"/></svg></div>
+          <p role="status">
+            تم تسجيل{" "}
+            {route.kind === "sale" || route.kind === "buy"
+              ? "الفاتورة"
+              : "الحركة"}{" "}
+            بنجاح
+          </p>
+          <Primary on={() => go("detail", { id: route.id }, true)}>
+            {["sale", "buy"].includes(route.kind || "")
+              ? "عرض الفاتورة"
+              : "عرض الحركة"}
+          </Primary>
+          <Link on={() => go("home")}>الرئيسية</Link>
+        </>
+      );
+    case "home":
+    case "cash":
+    case "debts":
+    case "buy":
+    case "sale":
+    case "expense":
+    case "detail":
+    case "contact":
+    case "reports":
+    case "projection":
+    case "review":
+    case "correct":
+      return <Finance />;
+    default:
+      return <Settings />;
+  }
+}
+function Sheet({ type }: { type: string }) {
+  const { b, w, go, back, from, to, period, switchW } = useApp(),
+    [search, set] = useState(""),
+    [range, dates] = useState([from, to]),
+    dialog = useRef<HTMLDialogElement>(null);
+  useEffect(() => {
+    const d = dialog.current!;
+    d.showModal();
+    document.body.style.overflow = "hidden";
+    return () => {
+      document.body.style.overflow = "";
+      d.close();
+    };
+  }, []);
+  const actions = [
+    ["in", "قبض", ArrowDownLeft],
+    ["out", "دفع", ArrowUpRight],
+    ["expense", "مصروف", Receipt],
+    ["sale", "فاتورة بيع", FilePlus],
+    ["buy", "فاتورة شراء", Files],
+    ["capture", "تصوير فاتورة", Camera],
+  ] as const;
+  function apply(a: string, c: string) {
+    period(a, c);
+    back();
+  }
+  return (
+    <dialog
+      aria-label={
+        type === "add"
+          ? "إضافة"
+          : type === "warehouse"
+            ? "المستودعات"
+            : "الفترة"
+      }
+      ref={dialog}
+      onCancel={(e) => {
+        e.preventDefault();
+        back();
+      }}
+      onClick={(e) => {
+        if (e.target === dialog.current) back();
+      }}
+    >
+      <section>
+        <div className="heading">
+          <h2>
+            {type === "add"
+              ? "إضافة"
+              : type === "warehouse"
+                ? "المستودعات"
+                : "الفترة"}
+          </h2>
+          <Link on={back}>إغلاق</Link>
+        </div>
+        {type === "add" ? (
+          actions.map(([k, label, I]) => (
+            <button
+              key={k}
+              className={"quick " + (k === "sale" ? "divide" : "")}
+              onClick={() =>
+                go(k === "capture" ? "capture" : "entry", { kind: k, w })
+              }
+            >
+              <span className={"symbol "+k}><I /></span>
+              {label}<ChevronLeft/>
+            </button>
+          ))
+        ) : type === "warehouse" ? (
+          <>
+            <Field label="بحث عن مستودع" type="search" v={search} set={set} />
+            {[
+              { id: "", name: "كل المستودعات", activity: "" },
+              ...active(b.warehouses).filter((t) =>
+                (t.name + t.activity).includes(search),
+              ),
+            ].map((t) => (
+              <Row
+                key={t.id}
+                title={t.name}
+                icon={<Warehouse/>}
+                cls={t.id===w?"picked":""}
+                note={t.activity}
+                end={t.id === w && <Check />}
+                on={() => {
+                  switchW(t.id);
+                  if (history.state.modal) back();
+                }}
+              />
+            ))}
+            <Link on={() => go("edit", { kind: "warehouse" })}>
+              إضافة مستودع
+            </Link>
+          </>
+        ) : (
+          <>
+            <Row title="هذا الشهر" on={() => apply(month(), end())} />
+            <Row
+              title="الشهر الماضي"
+              on={() => apply(shift(month(), 0, -1), shift(month(), -1))}
+            />
+            <Row title="اليوم" on={() => apply(today(), today())} />
+            <Range a={range[0]} b={range[1]} set={(a, c) => dates([a, c])} />
+            <Primary
+              disabled={range[0] > range[1]}
+              on={() => apply(range[0], range[1])}
+            >
+              تطبيق الفترة
+            </Primary>
+          </>
+        )}
+      </section>
+    </dialog>
+  );
+}

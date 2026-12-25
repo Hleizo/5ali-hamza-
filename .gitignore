@@ -1,0 +1,10 @@
+node_modules/
+.next/
+out/
+public/vendor/
+public/*.png
+.env*
+*.tsbuildinfo
+test-results/
+.playwright/
+next-env.d.ts
