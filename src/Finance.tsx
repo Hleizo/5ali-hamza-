@@ -1,4 +1,11 @@
 import React, { useState } from "react";
+import { Analytics } from "./Analytics";
+import {
+  SlidersHorizontal,
+  FileDown,
+  FileSpreadsheet,
+  ChevronDown,
+} from "lucide-react";
 import {
   Eye,
   EyeOff,
@@ -970,7 +977,8 @@ export const metrics = [
   ["profit", "الربح التقديري", "صافي المبيعات − التكلفة − المصاريف"],
 ] as const;
 function Reports() {
-  const { b, w, l, from, to, go, notify, repo } = useApp(),
+  const { b, w, l, from, to, go, notify, repo, period, hidden } = useApp(),
+    [filters, toggle] = useState(false),
     [cat, set] = useFilter("cat", ""),
     [place, where] = useFilter("w", w);
   const all = report(b, l, place, from, to),
@@ -1037,93 +1045,162 @@ function Reports() {
   }
   return (
     <>
-      <Range a={from} b={to} set={useApp().period} />
-      <div className="pair">
-        <Field
-          label="المستودع"
-          v={place}
-          set={where}
-          options={options(b.warehouses, "الكل")}
-        />
-        <Field
-          label="تصنيف المصروف"
-          v={cat}
-          set={set}
-          options={["", ...all.categories.map((x) => x.name)]}
-        />
-      </div>
-      <small>
-        التغيّر عن الشهر السابق · {shift(month(from), 0, -1).slice(0, 7)}
-      </small>
-      {metrics.map(([key, label, formula], i) => {
-        const n = r[key],
-          old = prev[key];
-        return (
-          <details key={key}>
-            <summary>
-              <span className="spread flex-wrap">
-                {label}
-                {n === null ? "تكلفة ناقصة" : <Money n={n} />}
-              </span>
-              {n !== null && old !== null && (
-                <small>
-                  التغيّر <Money n={n - old} signed />
-                </small>
-              )}
-            </summary>
-            <p>{formula}</p>
-            {key === "net" ? (
-              <Statement flows={r.flows} />
-            ) : (
-              <Statement
-                entries={
-                  n === null
-                    ? r.missing
-                    : r.entries.filter(
-                        (e) =>
-                          [
-                            ["sale", "returnSale"],
-                            ["buy", "returnBuy"],
-                            ["in"],
-                            ["out"],
-                            ["expense"],
-                            ["sale", "returnSale", "returnBuy"],
-                            [],
-                            ["sale", "returnSale", "returnBuy", "expense"],
-                          ][i].includes(e.kind) &&
-                          (key !== "payments" ||
-                            e.alloc.some(
-                              (x) => l.debts.get(x.id)?.e.kind !== "expense",
-                            )),
-                      )
-                }
-              />
-            )}
-          </details>
-        );
-      })}
-      <Heading>الصرف حسب التصنيف</Heading>
-      {r.categories.map((c) => (
+      <div className="report-tools">
         <button
-          className="breakdown-item"
-          key={c.name}
-          onClick={() => go("expense", { filter: c.name })}
+          className="filter-handle"
+          aria-expanded={filters}
+          onClick={() => toggle(!filters)}
         >
-          <span className="spread">
-            {c.name}
-            <Money n={c.amount} />
+          <SlidersHorizontal />
+          <span>
+            {wh(b, place)}
+            {cat && " · " + cat}
+            <small>
+              <bdi>
+                {from} — {to}
+              </bdi>
+            </small>
           </span>
-          <span
-            className="spend-bar"
-            style={{ width: (c.amount / r.categories[0].amount) * 100 + "%" }}
-          />
+          <ChevronDown />
         </button>
-      ))}
-      <div className="actions">
-        <Link on={() => exportReport(true)}>تنزيل PDF</Link>
-        <Link on={() => exportReport(false)}>تنزيل Excel</Link>
+        <div className="actions exports">
+          <Link on={() => exportReport(true)}>
+            <FileDown />
+            تنزيل PDF
+          </Link>
+          <Link on={() => exportReport(false)}>
+            <FileSpreadsheet />
+            تنزيل Excel
+          </Link>
+        </div>
       </div>
-      {!place && <Breakdown />}
+      {(filters || from > to) && (
+        <div className="surface report-filters">
+          <Range a={from} b={to} set={period} />
+          <div className="pair">
+            <Field
+              label="المستودع"
+              v={place}
+              set={where}
+              options={options(b.warehouses, "الكل")}
+            />
+            <Field
+              label="تصنيف المصروف"
+              v={cat}
+              set={set}
+              options={[
+                ["", "كل التصنيفات"],
+                ...new Set([
+                  ...all.categories.map((x) => x.name),
+                  ...(cat ? [cat] : []),
+                ]),
+              ]}
+            />
+          </div>
+        </div>
+      )}
+      {from > to ? (
+        <p className="red" role="alert">
+          اختر تاريخ نهاية بعد تاريخ البداية.
+        </p>
+      ) : (
+        <>
+          <small className="report-comparison">
+            التغيّر عن الشهر السابق ·{" "}
+            <bdi>{shift(month(from), 0, -1).slice(0, 7)}</bdi>
+          </small>
+          <Analytics key={[place, cat, from, to].join("/")} r={r} prev={prev} />
+          <section className="surface report-details">
+            <Heading>تفاصيل الأداء</Heading>
+            {metrics.map(([key, label, formula], i) => {
+              const n = r[key],
+                old = prev[key];
+              return (
+                <details key={key}>
+                  <summary>
+                    <span className="spread flex-wrap">
+                      {label}
+                      {n === null ? "تكلفة ناقصة" : <Money n={n} />}
+                    </span>
+                    {n !== null && old !== null && (
+                      <small>
+                        التغيّر <Money n={n - old} signed />
+                      </small>
+                    )}
+                  </summary>
+                  <p>{formula}</p>
+                  {key === "net" ? (
+                    <Statement flows={r.flows} />
+                  ) : (
+                    <Statement
+                      entries={
+                        n === null
+                          ? r.missing
+                          : r.entries.filter(
+                              (e) =>
+                                [
+                                  ["sale", "returnSale"],
+                                  ["buy", "returnBuy"],
+                                  ["in"],
+                                  ["out"],
+                                  ["expense"],
+                                  ["sale", "returnSale", "returnBuy"],
+                                  [],
+                                  [
+                                    "sale",
+                                    "returnSale",
+                                    "returnBuy",
+                                    "expense",
+                                  ],
+                                ][i].includes(e.kind) &&
+                                (key !== "payments" ||
+                                  e.alloc.some(
+                                    (x) =>
+                                      l.debts.get(x.id)?.e.kind !== "expense",
+                                  )),
+                            )
+                      }
+                    />
+                  )}
+                </details>
+              );
+            })}
+          </section>
+          <section className="surface category-spend">
+            <Heading>الصرف حسب التصنيف</Heading>
+            {!r.categories.length && (
+              <p className="quiet">لا توجد مصاريف في هذه الفترة</p>
+            )}
+            {r.categories.map((c) => (
+              <button
+                className="breakdown-item"
+                key={c.name}
+                onClick={() => go("expense", { filter: c.name })}
+              >
+                <span className="spread">
+                  {c.name}
+                  <Money n={c.amount} />
+                </span>
+                {!hidden && (
+                  <span
+                    className="spend-bar"
+                    style={{
+                      width:
+                        (c.amount / Math.max(1, r.categories[0].amount)) * 100 +
+                        "%",
+                    }}
+                  />
+                )}
+              </button>
+            ))}
+          </section>
+          {!place && (
+            <section className="surface">
+              <Breakdown />
+            </section>
+          )}
+        </>
+      )}
     </>
   );
 }

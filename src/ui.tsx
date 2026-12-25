@@ -81,6 +81,7 @@ export interface Context {
     c: Change,
     files?: Map<string, Blob>,
     restore?: boolean,
+    keepDraft?: boolean,
   ) => Promise<boolean>;
   notify: (s: string) => void;
   dirty: React.MutableRefObject<boolean>;

@@ -1,5 +1,16 @@
-import { BellRing, ChevronLeft, CalendarDays, ListChecks } from "lucide-react";
-import React, { useState, useEffect } from "react";
+import {
+  BellRing,
+  ChevronLeft,
+  ChevronRight,
+  CalendarDays,
+  ListChecks,
+  X,
+  CalendarPlus,
+  CalendarCheck2,
+  ArrowLeft,
+} from "lucide-react";
+import { createPortal } from "react-dom";
+import React, { useState, useEffect, useMemo, useRef } from "react";
 import {
   useApp,
   useFilter,
@@ -9,7 +20,6 @@ import {
   Primary,
   Row,
   Tabs,
-  Heading,
   options,
   Empty,
   useDraft,
@@ -38,46 +48,128 @@ import {
 } from "./model";
 import { customer } from "./accounting";
 import { download } from "./files";
-export function Alerts({ clock }: { clock: string }) {
-  const { b, l, w, go, save, route } = useApp(),
-    [show, set] = useState(false);
+const alertKey = (t: Task) => t.id + t.date + t.time + t.lead;
+export function Alerts({ modal }: { modal: string }) {
+  const { b, l, w, save, go, pending } = useApp();
+  const announced = useRef(new Set<string>());
+  const [batch, show] = useState<string[]>([]);
+  const [held, hold] = useState(false);
+  const [portal, attach] = useState<Element | null>(null);
+  const schedule = useMemo(() => {
+    const seen = new Set(b.seen);
+    return b.profile.alerts
+      ? agenda(b, l, w)
+          .filter((t) => !t.done && !seen.has(alertKey(t)))
+          .map((task) => ({
+            task,
+            key: alertKey(task),
+            at: +stamp(task) - Number(task.lead) * 60000,
+          }))
+      : [];
+  }, [b, l, w]);
   useEffect(() => {
-    const t = setTimeout(() => set(true), 2500);
-    return () => clearTimeout(t);
-  }, [clock && "active"]);
-  if (!show || !b.profile.alerts || route.page === "manager") return null;
-  const key = (t: Task) => t.id + t.date + t.time + t.lead;
-  const due = agenda(b, l, w).filter(
-    (t) =>
-      !t.done &&
-      +stamp(t) - Number(t.lead) * 60000 <= Date.now() &&
-      !b.seen.includes(key(t)),
-  );
-  if (!due.length) return null;
-  if (route.page === "home" || !["accounts", "more"].includes(route.page))
-    return (
-      <span role="status" className="sr-only">
-        {due.length} تنبيهات · {due[0].title}
-      </span>
+    const id = requestAnimationFrame(() =>
+      attach(modal ? document.querySelector("dialog[open]") : null),
     );
-  return (
-    <aside className="alertline" role="status">
-      {due.length} تذكير · {due[0].title}
-      <div className="actions">
-        <Link on={() => go("manager")}>عرض يومي</Link>
-        <Link
-          on={() =>
-            void save((copy) => copy.seen.push(...due.map(key)), {
-              action: "قراءة التنبيهات",
-            })
-          }
-        >
-          إغلاق
-        </Link>
+    return () => cancelAnimationFrame(id);
+  }, [modal]);
+  useEffect(() => {
+    let timer: number;
+    function check() {
+      window.clearTimeout(timer);
+      if (document.hidden) return;
+      const now = Date.now();
+      let next = Infinity;
+      const fresh: string[] = [];
+      for (const { key, at } of schedule) {
+        if (announced.current.has(key)) continue;
+        if (at <= now) {
+          fresh.push(key);
+          announced.current.add(key);
+        } else next = Math.min(next, at - now);
+      }
+      if (fresh.length) {
+        hold(false);
+        show((prior) => [
+          ...fresh,
+          ...prior.filter((key) => schedule.some((item) => item.key === key)),
+        ]);
+      }
+      if (Number.isFinite(next))
+        timer = window.setTimeout(check, Math.min(next, 86400000));
+    }
+    timer = window.setTimeout(check, 1200);
+    document.addEventListener("visibilitychange", check);
+    return () => {
+      window.clearTimeout(timer);
+      document.removeEventListener("visibilitychange", check);
+    };
+  }, [schedule]);
+  useEffect(() => {
+    if (!batch.length || held) return;
+    const timer = setTimeout(() => show([]), 5600);
+    return () => clearTimeout(timer);
+  }, [held, batch]);
+  const due = schedule.filter((row) => batch.includes(row.key));
+  const task = due[0]?.task;
+  if (!task) return null;
+  const notice = (
+    <aside
+      role="status"
+      className="due-notice"
+      key={batch[0]}
+      onFocus={() => hold(true)}
+      onBlur={() => hold(false)}
+      onPointerEnter={(e) => {
+        if (e.pointerType === "mouse") hold(true);
+      }}
+      onPointerLeave={() => hold(false)}
+    >
+      <div className="notice-bell">
+        <BellRing />
       </div>
+      <div className="notice-copy">
+        <small>
+          {due.length > 1 ? due.length + " تذكيرات" : "تذكير"} ·{" "}
+          {task.date === today() ? "اليوم" : task.date}{" "}
+          {task.time && timeText(task, b.profile.arabic)}
+        </small>
+        <strong>{task.title}</strong>
+        <button
+          type="button"
+          onClick={() => {
+            show([]);
+            go(
+              "manager",
+              task.date === today() || due.length > 1
+                ? {}
+                : { date: task.date, tab: "التقويم" },
+            );
+          }}
+        >
+          عرض يومي <ArrowLeft />
+        </button>
+      </div>
+      <button
+        disabled={pending}
+        aria-label="إغلاق التذكير"
+        onClick={() =>
+          void save(
+            (copy) => copy.seen.push(...due.map((t) => t.key)),
+            { action: "قراءة التنبيهات" },
+            undefined,
+            false,
+            true,
+          )
+        }
+      >
+        <X />
+      </button>
     </aside>
   );
+  return portal && modal ? createPortal(notice, portal) : notice;
 }
+
 export function Reminder() {
   const { b, l, w, go } = useApp(),
     t = agenda(b, l, w).find((t) => !t.done);
@@ -106,128 +198,219 @@ export function Reminder() {
     </button>
   );
 }
+const monthLabel = new Intl.DateTimeFormat("ar-JO-u-nu-latn", {
+  year: "numeric",
+  month: "long",
+  timeZone: "UTC",
+});
+const dayLabel = new Intl.DateTimeFormat("ar-JO-u-nu-latn", {
+  day: "numeric",
+  weekday: "long",
+  month: "long",
+  timeZone: "UTC",
+});
+const labelDate = (d: string, fmt = dayLabel) =>
+  fmt.format(new Date(d + "T12:00Z"));
+function MonthGrid({
+  day,
+  tasks,
+  select,
+}: {
+  day: string;
+  tasks: Task[];
+  select: (day: string) => void;
+}) {
+  const start = month(day),
+    offset = new Date(start + "T12:00Z").getUTCDay();
+  const length = Math.ceil((offset + Number(end(day).slice(-2))) / 7) * 7;
+  const markers = new Map<string, Set<string>>();
+  for (const t of tasks) {
+    const dots = markers.get(t.date) ?? new Set<string>();
+    dots.add(t.done ? "done" : late(t) ? "overdue" : "planned");
+    markers.set(t.date, dots);
+  }
+  const swipe = useRef<[number, number] | null>(null);
+  return (
+    <section className="month-card surface" aria-label="تقويم المواعيد">
+      <div className="month-top">
+        <button
+          aria-label="الشهر السابق"
+          onClick={() => select(shift(day, 0, -1))}
+        >
+          <ChevronRight />
+        </button>
+        <label>
+          <CalendarDays />
+          <b aria-live="polite">{labelDate(day, monthLabel)}</b>
+          <input
+            aria-label="اختر اليوم"
+            type="date"
+            value={day}
+            onChange={(e) => e.target.value && select(e.target.value)}
+          />
+        </label>
+        <button
+          aria-label="الشهر التالي"
+          onClick={() => select(shift(day, 0, 1))}
+        >
+          <ChevronLeft />
+        </button>
+      </div>
+      <div
+        className="month-days"
+        key={start}
+        onTouchStart={(e) => {
+          const p = e.touches[0];
+          swipe.current =
+            e.touches.length === 1 ? [p.clientX, p.clientY] : null;
+        }}
+        onTouchEnd={(e) => {
+          const p = e.changedTouches[0],
+            s = swipe.current;
+          swipe.current = null;
+          if (!s) return;
+          const dx = p.clientX - s[0];
+          if (Math.abs(dx) > Math.max(52, Math.abs(p.clientY - s[1]) * 1.6))
+            select(shift(day, 0, dx > 0 ? 1 : -1));
+        }}
+      >
+        {[
+          "الأحد",
+          "الإثنين",
+          "الثلاثاء",
+          "الأربعاء",
+          "الخميس",
+          "الجمعة",
+          "السبت",
+        ].map((d) => (
+          <small key={d}>{d}</small>
+        ))}
+        {Array.from({ length }, (_, i) => {
+          const d = shift(start, i - offset),
+            dots = markers.get(d);
+          return (
+            <button
+              key={d}
+              aria-label={d}
+              aria-current={d === today() ? "date" : undefined}
+              aria-pressed={day === d}
+              className={month(d) === start ? "" : "adjacent"}
+              onClick={() => select(d)}
+            >
+              <span>{Number(d.slice(-2))}</span>
+              <i>
+                {dots && Array.from(dots, (k) => <i key={k} className={k} />)}
+              </i>
+            </button>
+          );
+        })}
+      </div>
+      <div className="calendar-key">
+        <span>
+          <i className="planned" />
+          مجدول
+        </span>
+        <span>
+          <i className="overdue" />
+          متأخر
+        </span>
+        <span>
+          <i className="done" />
+          مكتمل
+        </span>
+        <button onClick={() => select(today())}>العودة لليوم</button>
+      </div>
+    </section>
+  );
+}
 export function Planner() {
   const { b, l, route, w, go } = useApp(),
-    [tab, set] = useFilter("tab", "اليوم"),
-    [day, date] = useFilter("day", today());
-  const tasks = agenda(b, l, w);
+    [tab, set] = useFilter("tab", route.tab || "اليوم"),
+    [day, date] = useFilter("day", route.date || today());
   if (route.page === "task")
     return <Editor task={by(agenda(b, l, ""), route.id || "")} />;
+  const tasks = agenda(b, l, w),
+    focus = tab === "التقويم" ? day : today();
   const list = tasks.filter((t) =>
-    tab === "القادم"
-      ? t.date > today()
-      : tab === "اليوم"
-        ? t.date === today()
-        : t.date === day,
+    tab === "القادم" ? t.date > today() : t.date === focus,
   );
   const timed = list.filter((t) => t.time && (tab !== "اليوم" || !late(t))),
     current = now().slice(11, 16);
   const draw = (t: Task) => (
     <button
       key={t.id}
-      className="agenda"
+      className={"agenda " + (late(t) ? "past" : t.done ? "finished" : "")}
       onClick={() => go("task", { id: t.id, w: t.w })}
     >
       <bdi>
-        {tab === "اليوم" ? "" : t.date.slice(5) + " "}
+        {(tab === "القادم" || t.date !== focus) && (
+          <small>{t.date.slice(5)}</small>
+        )}
         {t.time || "—"}
       </bdi>
       <span className={t.done ? "line-through quiet" : ""}>
         {t.title}
         <small>{t.done ? "مكتمل" : t.type + " · " + t.priority}</small>
       </span>
+      <ChevronLeft />
     </button>
   );
   const overdue = tasks.filter(late);
   return (
-    <>
-      <Tabs v={tab} set={set} items={["اليوم", "القادم", "التقويم"]} />
-      <Reminder />
-      <div className="actions plan-actions">
-        {["موعد", "مهمة"].map((k) => (
-          <Link
-            key={k}
-            on={() =>
-              go("task", {
-                kind: k,
-                date: tab === "التقويم" ? day : today(),
-                w,
-              })
-            }
-          >
-            {k === "موعد" ? <CalendarDays /> : <ListChecks />}+ {k}
-          </Link>
-        ))}
+    <div className="planner">
+      <div>
+        <MonthGrid
+          day={focus}
+          tasks={tasks}
+          select={(x) => {
+            date(x);
+            set("التقويم");
+          }}
+        />
+        <div className="actions plan-actions">
+          {["موعد", "مهمة"].map((k) => (
+            <Link key={k} on={() => go("task", { kind: k, date: focus, w })}>
+              {k === "موعد" ? <CalendarPlus /> : <ListChecks />}+ {k}
+            </Link>
+          ))}
+        </div>
       </div>
-      {tab === "التقويم" && (
-        <>
-          <Field
-            label="اختر اليوم"
-            type="date"
-            v={day}
-            set={(x) => x && date(x)}
-          />
-          <div
-            className="calendar-grid grid grid-cols-7 text-center"
-            key={month(day)}
-          >
-            {["ح", "ن", "ث", "ر", "خ", "ج", "س"].map((x) => (
-              <span key={x}>{x}</span>
-            ))}
-            {Array.from(
-              { length: new Date(month(day) + "T12:00").getDay() },
-              (_, i) => (
-                <span key={i} />
-              ),
-            )}
-            {Array.from({ length: Number(end(day).slice(-2)) }, (_, i) => {
-              const x = shift(month(day), i);
-              return (
-                <button
-                  key={x}
-                  className={
-                    day === x
-                      ? "green underline font-semibold"
-                      : tasks.some((t) => t.date === x)
-                        ? "amber font-semibold"
-                        : ""
-                  }
-                  onClick={() => date(x)}
-                >
-                  {i + 1}
-                </button>
-              );
-            })}
-          </div>
-        </>
-      )}
-      {tab === "اليوم" && overdue.length > 0 && (
-        <>
-          <h3 className="red">متأخر</h3>
-          {overdue.map(draw)}
-        </>
-      )}
-      <Heading>{tab === "التقويم" ? day : tab}</Heading>
-      {tab === "اليوم" ? (
-        <>
-          {timed.filter((t) => t.time < current).map(draw)}
-          <div className="time-rule">الآن · {current}</div>
-          {timed.filter((t) => t.time >= current).map(draw)}
-        </>
-      ) : (
-        timed.map(draw)
-      )}
-      {!list.length && <Empty>ما في مواعيد</Empty>}
-      {list.some((t) => !t.time) && (
-        <>
-          <h3>بدون وقت</h3>
-          {list
-            .filter((t) => !t.time && (tab !== "اليوم" || !late(t)))
-            .map(draw)}
-        </>
-      )}
-      <p className="quiet">التنبيهات داخل التطبيق بتظهر لما يكون مفتوح.</p>
-    </>
+      <div className="day-pane">
+        <Tabs v={tab} set={set} items={["اليوم", "القادم", "التقويم"]} />
+        {tab !== "التقويم" && <Reminder />}
+        <section className="surface day-list" key={tab + focus}>
+          <h2>
+            <CalendarCheck2 />
+            {tab === "القادم" ? "المواعيد القادمة" : labelDate(focus)}
+          </h2>
+          {tab === "اليوم" && overdue.length > 0 && (
+            <>
+              <h3 className="red">متأخر · {overdue.length}</h3>
+              {overdue.map(draw)}
+            </>
+          )}
+          {tab === "اليوم" ? (
+            <>
+              {timed.filter((t) => t.time < current).map(draw)}
+              <div className="time-rule">الآن · {current}</div>
+              {timed.filter((t) => t.time >= current).map(draw)}
+            </>
+          ) : (
+            timed.map(draw)
+          )}
+          {!list.length && <Empty>ما في مواعيد</Empty>}
+          {list.some((t) => !t.time && (tab !== "اليوم" || !late(t))) && (
+            <>
+              <h3>بدون وقت</h3>
+              {list
+                .filter((t) => !t.time && (tab !== "اليوم" || !late(t)))
+                .map(draw)}
+            </>
+          )}
+        </section>
+        <p className="quiet">التنبيهات داخل التطبيق بتظهر لما يكون مفتوح.</p>
+      </div>
+    </div>
   );
 }
 function Editor({ task }: { task?: Task }) {

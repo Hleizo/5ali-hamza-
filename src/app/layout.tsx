@@ -1,4 +1,5 @@
 import "./style.css";
+import "./activity.css";
 export const metadata = {
   title: "دفتري",
   manifest: "/manifest.webmanifest",

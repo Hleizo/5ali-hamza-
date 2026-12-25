@@ -319,8 +319,7 @@ main,
 .bar,
 nav .nav-items,
 dialog section,
-.toast,
-.alertline {
+.toast {
   max-width: var(--max);
   margin-inline: auto;
   padding-inline: var(--g);
@@ -1728,33 +1727,6 @@ details[open] > :not(summary) {
   color: white;
   background: var(--accent);
 }
-.calendar-grid {
-  background: #fff;
-  border: 1px solid var(--rule);
-  border-radius: 21px;
-  padding: 12px 1px;
-  margin-block: 8px 18px;
-  row-gap: 2px;
-  animation: enter 0.33s var(--easing);
-}
-.calendar-grid span {
-  color: var(--muted);
-  font-weight: 500;
-  padding-block: 10px;
-}
-.calendar-grid button {
-  border-radius: 11px;
-}
-.calendar-grid button.green {
-  background: var(--accent);
-  color: white;
-  text-decoration: none;
-  animation: pop 0.26s var(--bounce);
-}
-.calendar-grid .amber {
-  color: var(--accent);
-  background: var(--tint);
-}
 .breakdown-item {
   display: grid;
   width: 100%;
@@ -1766,13 +1738,7 @@ details[open] > :not(summary) {
   background: var(--accent);
   height: 7px;
 }
-[data-page="reports"] main > details {
-  background: white;
-  padding-inline: 17px;
-  border: 1px solid var(--rule);
-  border-radius: 16px;
-  margin-block: 10px;
-}
+
 [data-page="reports"] summary .spread {
   color: var(--ink);
   font-weight: 600;
@@ -1798,7 +1764,7 @@ details[open] > :not(summary) {
 [data-page="ask"] form .primary {
   margin-bottom: 0;
 }
-[data-page="ask"] main > button.row {
+[data-page="ask"] main > div > button.row {
   font-weight: 500;
 }
 .forecast-link {
@@ -2034,8 +2000,7 @@ dialog .row.picked .symbol {
   margin-top: 8px;
   border-radius: 0;
 }
-.toast,
-.alertline {
+.toast {
   position: fixed;
   bottom: calc(var(--nav) + 8px + var(--kb));
   inset-inline: 12px;
@@ -2048,15 +2013,12 @@ dialog .row.picked .symbol {
   max-width: 510px;
   box-shadow: 0 6px 24px #24224930;
 }
-.toast .link,
-.alertline .link {
+.toast .link {
   color: white;
   margin-inline: 8px;
   background: transparent;
 }
-.alertline .actions {
-  margin: 0;
-}
+
 .toast.error {
   background: #a82b40;
   z-index: 12;
@@ -2598,7 +2560,7 @@ dialog .row.picked .symbol {
   .recent .transaction {
     padding-block: 17px;
   }
-  .shell:not(.editing) main:not(:has(.overview, .directory)) {
+  .shell:not(.editing) main:not(:has(.overview, .directory, .plots, .planner)) {
     background: white;
     padding: 30px 34px 34px;
     max-width: min(calc(100% - 56px), 774px);
@@ -2606,8 +2568,7 @@ dialog .row.picked .symbol {
     margin: 16px auto 44px;
     box-shadow: var(--lift);
   }
-  .shell:not(.editing) .toast,
-  .alertline {
+  .shell:not(.editing) .toast {
     inset-inline-start: calc(var(--rail) + 12px);
     bottom: 20px;
   }
@@ -2766,20 +2727,6 @@ dialog .row.picked .symbol {
   .balanceLabel {
     flex-wrap: wrap;
     font-size: 0.85rem;
-  }
-}
-@media (max-width: 899px) {
-  .shell:has(.alertline) main {
-    padding-bottom: calc(var(--nav) + 180px);
-  }
-  .alertline {
-    max-height: 37dvh;
-    overflow-y: auto;
-  }
-}
-@media (min-width: 900px) {
-  .shell:has(.alertline) main {
-    padding-bottom: 164px;
   }
 }
 /* Directional motion for navigation, taps and presentation changes. */
@@ -3014,8 +2961,7 @@ dialog .row.picked .symbol {
   .agenda:hover,
   .shortcuts button:hover,
   .comparison-row:hover,
-  .nav-items button:not([aria-current]):hover,
-  .calendar-grid button:not(.green):hover {
+  .nav-items button:not([aria-current]):hover {
     background-color: #edeaff99;
   }
   .vault button:hover,
@@ -3036,6 +2982,226 @@ dialog .row.picked .symbol {
   .nav-items button:hover .plus svg {
     rotate: 90deg;
     transition: rotate 0.4s var(--easing);
+  }
+}
+/* Local assistant */
+.ask-launcher {
+  position: fixed;
+  z-index: 5;
+  left: max(12px, env(safe-area-inset-left));
+  bottom: calc(var(--nav) + 12px);
+  width: 52px;
+  height: 52px;
+  border-radius: 50%;
+  color: white;
+  background: linear-gradient(145deg, #8069ff, #5436d8 75%);
+  box-shadow:
+    inset 0 1px 1px #ffffff55,
+    0 6px 16px #412bb83d,
+    0 0 0 3px #ffffffee;
+  animation: pop 0.36s var(--bounce);
+}
+.ask-launcher svg {
+  width: 27px;
+  height: 27px;
+  transition: transform 0.26s var(--bounce);
+}
+.ask-launcher span {
+  position: absolute;
+  left: calc(100% + 10px);
+  white-space: nowrap;
+  min-width: max-content;
+  pointer-events: none;
+  font-size: 0.9rem;
+  background: var(--ink);
+  color: white;
+  border-radius: 12px;
+  padding: 7px 14px;
+  opacity: 0;
+  translate: -6px 0;
+  transition:
+    opacity 0.18s,
+    translate 0.18s;
+}
+.ask-launcher:focus-visible span {
+  opacity: 1;
+  translate: 0;
+}
+@media (hover: hover) and (pointer: fine) {
+  .ask-launcher:hover span {
+    opacity: 1;
+    translate: 0;
+  }
+  .ask-launcher:hover svg {
+    transform: rotate(-9deg) scale(1.09);
+  }
+}
+.ask-launcher:not(:disabled):active {
+  scale: 0.92;
+}
+.shell:has(.ask-launcher) main {
+  padding-bottom: calc(var(--nav) + 86px + var(--kb));
+}
+.shell:has(.ask-launcher) .toast {
+  inset-inline-end: 82px;
+}
+
+.shell:has(main :is(input, textarea, select):focus) .ask-launcher,
+.ask-launcher[inert] {
+  visibility: hidden;
+}
+dialog.ask-panel {
+  --g: 18px;
+  height: min(650px, calc(var(--vh, 100dvh) - 32px));
+  overflow: hidden;
+  box-shadow: 0 22px 70px #17134430;
+}
+.ask-panel::backdrop {
+  background: #18153a54;
+}
+.ask-panel section {
+  height: 100%;
+  display: flex;
+  flex-direction: column;
+  padding-bottom: calc(var(--safe) + 14px);
+}
+.ask-panel section > .heading {
+  flex: none;
+  margin: 0;
+  padding-bottom: 0;
+}
+.ask-panel .heading h2 svg,
+.ask-scope svg {
+  color: var(--accent);
+}
+.ask-scope {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  white-space: nowrap;
+  color: var(--muted);
+  font-size: 0.87rem;
+  padding-bottom: 14px;
+  border-bottom: 1px solid var(--rule);
+}
+.ask-scope span {
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.ask-scope svg {
+  width: 16px;
+  height: 16px;
+}
+.ask-body {
+  flex: auto;
+  min-height: 0;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  padding: 12px var(--g);
+  margin-inline: calc(-1 * var(--g));
+  scrollbar-width: thin;
+}
+.ask-body > .heading h2 {
+  font-size: 0.96rem;
+  color: var(--muted);
+}
+.ask-body > button.row {
+  border: none;
+  border-radius: 15px;
+  padding: 12px 14px;
+  background: #f3f2ff;
+  margin-bottom: 8px;
+  min-height: 48px;
+  color: #392f89;
+  font-size: 0.95rem;
+}
+.ask-body > button.row:is(:hover, :active) {
+  background: #e7e3ff;
+}
+.ask-start {
+  color: var(--muted);
+  margin-block: 12px 24px;
+}
+.ask-answer {
+  animation: reveal 0.23s var(--easing);
+}
+.ask-answer > strong {
+  display: block;
+  color: var(--accent);
+  margin-block: 8px;
+}
+.ask-answer > p {
+  font-size: 0.85rem;
+  color: var(--muted);
+}
+.ask-panel form {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 5px;
+  margin-top: 8px;
+  border: 1px solid #d9d6ed;
+  border-radius: 30px;
+  box-shadow: 0 4px 20px #2f20600c;
+}
+.ask-panel form:focus-within {
+  border-color: var(--accent);
+  box-shadow: 0 0 0 3px var(--tint);
+}
+.ask-panel form input {
+  flex: 1;
+  border: 0;
+  background: none;
+  outline: none;
+  padding-inline: 12px;
+  height: 44px;
+  min-width: 0;
+}
+.ask-panel form button {
+  width: 46px;
+  min-height: 46px;
+  background: var(--accent);
+  color: white;
+  border-radius: 50%;
+}
+.ask-panel form button:disabled {
+  background: var(--tint);
+  color: var(--accent);
+}
+@media (max-width: 599px) {
+  .recent .transaction {
+    padding-inline-end: 37px;
+  }
+}
+@media (min-width: 900px) {
+  .ask-launcher {
+    bottom: 26px;
+    left: 26px;
+    width: 60px;
+    height: 60px;
+  }
+  .ask-launcher svg {
+    width: 30px;
+    height: 30px;
+  }
+  dialog.ask-panel {
+    margin: 0;
+    inset: auto auto calc(var(--kb) + 24px) 24px;
+    width: 412px;
+    transform-origin: bottom left;
+    animation: ask-open 0.24s var(--easing);
+    height: min(692px, calc(var(--vh, 100dvh) - 48px));
+  }
+}
+@keyframes ask-open {
+  from {
+    opacity: 0;
+    transform: translateY(15px) scale(0.92);
+  }
+}
+@media print {
+  .ask-launcher {
+    display: none;
   }
 }
 @media (prefers-reduced-motion: reduce) {
@@ -3071,7 +3237,7 @@ dialog .row.picked .symbol {
   button,
   .demo,
   .toast,
-  .alertline,
+  .due-notice,
   main > h1,
   .actions {
     display: none !important;

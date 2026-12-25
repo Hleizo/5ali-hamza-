@@ -1,0 +1,965 @@
+/* In-app reminders */
+.due-notice {
+  position: fixed;
+  z-index: 14;
+  display: flex;
+  align-items: start;
+  gap: 12px;
+  width: min(368px, calc(100% - 24px));
+  top: calc(12px + env(safe-area-inset-top));
+  left: 12px;
+  padding: 14px 14px 4px 6px;
+  border-radius: 21px;
+  color: var(--ink);
+  background: white;
+  border: 1px solid #e9e6fa;
+  box-shadow:
+    0 9px 38px #26215f30,
+    0 1px 4px #241f5710;
+  animation: notice-in 0.32s var(--easing);
+  overflow: hidden;
+}
+@keyframes notice-in {
+  from {
+    opacity: 0;
+    translate: 0 -16px;
+    scale: 0.97;
+  }
+}
+.notice-bell {
+  background: #fff1dc;
+  color: #bc5a12;
+  flex: none;
+  padding: 11px;
+  border-radius: 15px;
+}
+.notice-bell svg {
+  animation: ring 0.65s 0.2s 2;
+}
+.notice-copy {
+  flex: 1;
+}
+.notice-copy small {
+  color: #9d460d;
+  font-weight: 500;
+  font-size: 0.83rem;
+}
+.notice-copy strong {
+  display: -webkit-box;
+  -webkit-line-clamp: 2;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
+  margin-top: 2px;
+}
+.notice-copy button {
+  color: var(--accent);
+  font-weight: 600;
+  font-size: 0.92rem;
+}
+.notice-copy button svg {
+  width: 17px;
+}
+.due-notice > button {
+  min-width: 44px;
+  color: var(--muted);
+  margin-top: -8px;
+}
+.due-notice > button svg {
+  width: 19px;
+}
+@media (max-width: 899px) {
+  .due-notice {
+    align-items: center;
+    gap: 9px;
+    top: calc(8px + env(safe-area-inset-top));
+    padding: 7px 10px 7px 3px;
+  }
+  .due-notice > button {
+    margin: 0;
+  }
+  .notice-copy {
+    display: grid;
+    position: relative;
+    grid-template-columns: 1fr auto;
+    align-items: center;
+    min-height: 48px;
+    column-gap: 4px;
+  }
+  .notice-copy small,
+  .notice-copy button {
+    font-size: 0.78rem;
+  }
+  .notice-copy strong {
+    grid-column: 1/-1;
+    grid-row: 2;
+    margin: 0;
+    font-size: 0.94rem;
+  }
+  .notice-copy button {
+    grid-column: 2;
+    grid-row: 1;
+    min-height: 0;
+    gap: 4px;
+  }
+  .notice-copy button:after {
+    content: "";
+    position: absolute;
+    inset: 0;
+  }
+  .notice-copy button svg {
+    width: 14px;
+    height: 16px;
+  }
+}
+@media (max-width: 359px) {
+  .due-notice {
+    gap: 5px;
+  }
+  .notice-copy button svg {
+    display: none;
+  }
+  .notice-bell {
+    padding: 8px;
+  }
+}
+@media (min-width: 900px) {
+  .due-notice {
+    top: auto;
+    left: 24px;
+    bottom: calc(106px + var(--kb));
+    animation: enter 0.32s var(--easing);
+  }
+}
+@media print {
+  .due-notice {
+    display: none;
+  }
+}
+
+/* Agenda and calendar */
+.planner,
+.day-pane,
+.plots,
+.kpis {
+  display: grid;
+  gap: 16px;
+  align-items: start;
+}
+.day-pane {
+  gap: 14px;
+}
+.day-pane .tabs,
+.day-pane .quiet,
+.plan-actions {
+  margin-block: 0;
+}
+.month-card.surface {
+  padding: 12px 14px 5px;
+}
+.month-top,
+.month-top label,
+.calendar-key,
+.calendar-key span,
+.day-list h2,
+.plot-title,
+.plot-title h2,
+.kpi > span:first-child,
+.plot-values,
+.plot-values > span,
+.chart-switch,
+.report-tools {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+.month-top,
+.plot-title,
+.report-tools {
+  justify-content: space-between;
+  flex-wrap: wrap;
+}
+.month-top label {
+  position: relative;
+  font-weight: 600;
+  font-size: 1.15rem;
+  min-height: 48px;
+  justify-content: center;
+  flex: 1;
+}
+.month-top label input {
+  opacity: 0;
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  cursor: pointer;
+}
+.month-top label input::-webkit-calendar-picker-indicator {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  cursor: pointer;
+}
+.month-top label:focus-within {
+  outline: 2px solid var(--accent);
+  border-radius: 12px;
+}
+.month-top label svg,
+.day-list h2 svg,
+.plot-title h2 svg {
+  color: var(--accent);
+}
+.month-top button {
+  width: 46px;
+  color: var(--accent);
+  background: var(--tint);
+  border-radius: 15px;
+}
+.month-days {
+  display: grid;
+  grid-template-columns: repeat(7, minmax(0, 1fr));
+  align-items: center;
+  text-align: center;
+  touch-action: pan-y pinch-zoom;
+  animation: reveal 0.26s var(--easing);
+  gap: 3px 0;
+  margin-block: 10px;
+}
+.month-days small {
+  font-size: min(0.84rem, 3vw);
+  padding-block: 6px;
+}
+.month-days button {
+  position: relative;
+  min-height: 48px;
+  isolation: isolate;
+  font-weight: 500;
+}
+.month-days button:before {
+  content: "";
+  position: absolute;
+  z-index: -1;
+  height: 100%;
+  aspect-ratio: 1;
+  max-width: 100%;
+  border-radius: 15px;
+  transition: background 0.22s;
+}
+.month-days .adjacent {
+  color: #9094ac;
+}
+.month-days button[aria-current]:before {
+  background: #f0edff;
+  border: 1px solid #b2a6ff;
+}
+.month-days button[aria-pressed="true"] {
+  color: white;
+  font-weight: 600;
+}
+.month-days button[aria-pressed="true"]:before {
+  background: var(--accent);
+  border: 0;
+  animation: pop 0.3s var(--bounce);
+  box-shadow: 0 5px 12px -4px #4a33ba7d;
+}
+.month-days button > i {
+  position: absolute;
+  display: flex;
+  gap: 3px;
+  bottom: 5px;
+}
+.month-days i i,
+.calendar-key i,
+.ring-legend button > i,
+.plot-values i {
+  display: block;
+  width: 8px;
+  height: 8px;
+  flex: none;
+  border-radius: 50%;
+  background: #7252ed;
+}
+.month-days i i {
+  width: 5px;
+  height: 5px;
+}
+.month-days button[aria-pressed="true"] .planned {
+  background: white;
+}
+.planner i.overdue {
+  background: #f3704e;
+}
+.planner i.done,
+.planner .finished span {
+  border-color: #16b698;
+}
+.planner i.done {
+  background: #16b698;
+}
+.calendar-key {
+  border-top: 1px solid var(--rule);
+  font-size: 0.83rem;
+  color: var(--muted);
+  flex-wrap: wrap;
+  gap: 0 15px;
+  padding-top: 4px;
+}
+.calendar-key span {
+  gap: 5px;
+}
+.calendar-key button {
+  font-weight: 600;
+  color: var(--accent);
+  margin-inline-start: auto;
+}
+.plan-actions {
+  margin-top: 14px;
+}
+.plan-actions .link {
+  border: 1px solid #d9d5ff;
+  min-height: 52px;
+}
+.plan-actions .link:first-child {
+  border: none;
+  box-shadow: 0 4px 12px #4e31b327;
+}
+.day-list {
+  animation: enter 0.32s var(--easing);
+}
+.day-list h2 {
+  padding-block: 5px 14px;
+  border-bottom: 1px solid var(--rule);
+}
+.day-list h3 {
+  margin: 14px 0 3px;
+  font-size: 0.88rem;
+}
+.day-list .agenda {
+  grid-template-columns: min(4.4rem, 25%) 1fr 20px;
+  text-align: start;
+  gap: 5px;
+  border-radius: 12px;
+}
+.day-list .agenda > svg {
+  width: 16px;
+  color: var(--muted);
+}
+.agenda.past span {
+  border-color: #fa8865;
+}
+.agenda.past bdi {
+  color: #b64227;
+}
+.day-list .time-rule {
+  margin-block: 19px;
+}
+
+/* Charts */
+.report-tools {
+  gap: 10px;
+}
+.filter-handle {
+  padding: 9px 15px;
+  gap: 12px;
+  background: white;
+  border: 1px solid var(--rule);
+  border-radius: 17px;
+  font-weight: 600;
+  flex-grow: 1;
+  justify-content: start;
+}
+.filter-handle > svg {
+  color: var(--accent);
+}
+.filter-handle > svg:last-child {
+  margin-inline-start: auto;
+  width: 17px;
+  transition: rotate 0.2s;
+}
+.filter-handle[aria-expanded="true"] > svg:last-child {
+  rotate: 180deg;
+}
+.exports.actions {
+  margin: 0;
+  gap: 8px;
+}
+.exports .link {
+  min-height: 49px;
+  border: 1px solid #e3dfff;
+}
+.exports .link:last-child {
+  background: #dff6ef;
+  color: #116856;
+  border-color: #d5f0e8;
+}
+.report-filters {
+  animation: enter 0.25s var(--easing);
+  display: grid;
+  gap: 6px 16px;
+  margin-top: 10px;
+}
+.report-filters .field {
+  margin: 4px 0;
+}
+.report-comparison {
+  margin-block: 14px 8px;
+}
+.kpis {
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 10px;
+  align-items: stretch;
+}
+.kpi {
+  display: flex;
+  flex-direction: column;
+  align-items: start;
+  gap: 9px;
+  padding: 16px;
+  border-radius: 19px;
+  background: white;
+  border: 1px solid #ebeaf4;
+  box-shadow: var(--lift);
+  container-type: inline-size;
+  animation: enter 0.33s var(--easing) backwards;
+}
+.kpi:nth-child(2) {
+  animation-delay: 40ms;
+}
+.kpi:nth-child(3) {
+  animation-delay: 80ms;
+}
+.kpi:nth-child(4) {
+  animation-delay: 120ms;
+}
+.kpi > span:first-child {
+  font-weight: 500;
+  font-size: 0.9rem;
+}
+.kpi svg {
+  padding: 6px;
+  border-radius: 10px;
+  width: 32px;
+  height: 32px;
+  color: var(--accent);
+  background: var(--tint);
+}
+.incoming svg {
+  background: #dcf8ef;
+  color: #0d816a;
+}
+.outgoing svg {
+  background: #fff0e6;
+  color: #c8561d;
+}
+.kpi > .money {
+  font-size: min(1.6rem, calc(99cqi / (var(--length) * 0.59 + 1.9)));
+}
+.kpi small .money {
+  font-size: min(0.88rem, calc(94cqi / (var(--length) * 0.6 + 2)));
+}
+.kpi > small {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px;
+}
+.kpi.profit {
+  color: white;
+  background:
+    radial-gradient(ellipse at 5% 122%, #8873fe, transparent 56%),
+    linear-gradient(125deg, #654ce2, #4b32cd);
+  border: 0;
+}
+.profit > small,
+.profit .money.green,
+.profit .masked:after {
+  color: white;
+}
+.profit svg {
+  color: white;
+  background: #ffffff26;
+}
+.plots {
+  margin-block: 16px;
+  align-items: stretch;
+}
+.plots .surface {
+  padding: 15px 18px 18px;
+}
+.plot-title {
+  margin-bottom: 16px;
+}
+.plot-title h2 {
+  font-size: 1.06rem;
+}
+.chart-switch {
+  gap: 2px;
+  background: #f2f2fa;
+  border-radius: 14px;
+  padding: 3px;
+}
+.chart-switch button {
+  color: var(--muted);
+  min-width: 45px;
+  min-height: 43px;
+  font-size: 0.85rem;
+  border-radius: 11px;
+  padding-inline: 10px;
+}
+.chart-switch svg {
+  width: 19px;
+}
+.chart-switch button[aria-pressed="true"] {
+  background: white;
+  box-shadow: 0 2px 6px #27235315;
+  color: var(--accent);
+  font-weight: 600;
+}
+.plot-empty {
+  min-height: 185px;
+  display: flex;
+  gap: 10px;
+  align-items: center;
+  justify-content: center;
+  color: var(--muted);
+}
+.period-plot {
+  container-type: inline-size;
+  display: flex;
+  flex-direction: column;
+}
+.bars {
+  display: flex;
+  position: relative;
+  flex: 1;
+  min-height: 222px;
+  margin-left: 43px;
+  margin-top: 6px;
+  isolation: isolate;
+}
+.bars button {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  padding: 0 2px;
+  gap: 0;
+  border-radius: 12px;
+  position: relative;
+}
+.bars button > span {
+  width: 100%;
+  max-width: 76px;
+  flex: 1;
+  position: relative;
+}
+.bars button[aria-pressed="true"] {
+  background: #6654e50a;
+}
+.bars button[aria-pressed="true"] small {
+  font-weight: 600;
+  color: var(--accent);
+}
+.bars button small {
+  width: 100%;
+  text-align: center;
+  font-size: 0.85rem;
+  min-height: 42px;
+  padding-top: 10px;
+}
+.chart-guides {
+  position: absolute;
+  inset: 0 0 42px;
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  z-index: -1;
+}
+.chart-guides i {
+  position: relative;
+  border-top: 1px dashed #dedfee;
+}
+.chart-guides bdi {
+  position: absolute;
+  top: 0;
+  left: -48px;
+  width: 43px;
+  text-align: right;
+  translate: 0 -50%;
+  font-style: normal;
+  color: var(--muted);
+  font-size: 0.75rem;
+}
+.kpi.outgoing .green {
+  color: var(--muted);
+}
+
+.chart-guides b {
+  position: absolute;
+  width: 100%;
+  border-top: 1px solid #dee0ef;
+}
+.bars button i {
+  width: 32%;
+  right: 15%;
+  border-radius: 7px;
+  background: linear-gradient(0deg, #5139ca, #8b77ff);
+  position: absolute;
+  animation: grow 0.55s var(--easing) backwards;
+}
+.bars button i + i,
+.plot-values span:last-child i {
+  background: #31bfa8;
+  right: 53%;
+}
+.plot-values {
+  justify-content: space-between;
+  flex-wrap: wrap;
+  margin-top: 12px;
+  border-top: 1px solid var(--rule);
+  padding-top: 14px;
+  font-size: 0.85rem;
+}
+.plot-values > span {
+  gap: 6px;
+  color: var(--muted);
+  flex-wrap: wrap;
+}
+.plot-values .money {
+  font-size: 0.94rem;
+  color: var(--ink);
+}
+.line-plot {
+  flex: 1;
+  min-height: 175px;
+  position: relative;
+  background: repeating-linear-gradient(
+    0deg,
+    #ececf5 0 1px,
+    transparent 1px 25%
+  );
+  margin: 10px 8px;
+}
+.line-plot svg {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+}
+.balance-path {
+  stroke-dasharray: 1;
+  animation: draw 0.62s ease-out;
+}
+.line-plot i {
+  position: absolute;
+  translate: -50% -50%;
+  width: 16px;
+  height: 16px;
+  background: var(--accent);
+  box-shadow: 0 1px 7px #3a278d33;
+  border: 3px solid white;
+  border-radius: 50%;
+}
+.line-plot input {
+  position: absolute;
+  inset: 0;
+  opacity: 0;
+  width: 100%;
+  height: 100%;
+  cursor: ew-resize;
+  margin: 0;
+  padding: 0;
+  touch-action: pan-y;
+}
+.line-plot:focus-within {
+  outline: 2px solid var(--accent);
+}
+.cash-wheel {
+  display: grid;
+  place-items: center;
+  position: relative;
+  width: 180px;
+  height: 180px;
+  margin: 8px auto 17px;
+  max-width: 100%;
+  container-type: inline-size;
+}
+.cash-wheel svg {
+  position: absolute;
+  width: 100%;
+  height: 100%;
+  rotate: -90deg;
+  animation: circle-in 0.52s var(--easing);
+}
+@keyframes circle-in {
+  from {
+    opacity: 0.2;
+    scale: 0.83;
+    rotate: -135deg;
+  }
+}
+.cash-wheel circle {
+  cursor: pointer;
+  transition: opacity 0.22s;
+}
+.cash-wheel > span {
+  text-align: center;
+  pointer-events: none;
+}
+.cash-wheel .money {
+  font-size: min(1.22rem, calc(74cqi / (var(--length) * 0.59 + 1.8)));
+}
+.ring-legend button {
+  width: 100%;
+  font-size: 0.92rem;
+  justify-content: start;
+  gap: 8px;
+  padding-inline: 6px;
+  flex-wrap: wrap;
+}
+.ring-legend button[aria-pressed="true"] {
+  background: var(--tint);
+}
+.ring-legend .money {
+  margin-inline-start: auto;
+  font-size: 0.94rem;
+}
+.ring-legend button > svg {
+  width: 15px;
+  color: var(--muted);
+}
+.ring-legend button[aria-pressed="true"] svg {
+  rotate: -90deg;
+}
+.report-details,
+.category-spend {
+  margin-bottom: 16px;
+}
+.report-details details {
+  margin-block: 0;
+}
+.report-details details:last-child {
+  border: 0;
+}
+.report-details .spread {
+  gap: 4px;
+}
+@media (hover: hover) {
+  .month-days button:not([aria-pressed="true"]):hover:before,
+  .chart-switch button:hover,
+  .ring-legend button:hover,
+  .filter-handle:hover {
+    background: var(--tint);
+  }
+}
+@media (min-width: 900px) {
+  .shell:is([data-page="manager"], [data-page="reports"]):not(.editing) {
+    --max: 1230px;
+  }
+  .planner {
+    grid-template-columns: 1.07fr 1fr;
+    gap: 22px;
+  }
+  .plots {
+    grid-template-columns: 1.52fr 1fr;
+    gap: 20px;
+  }
+  .month-card.surface {
+    padding: 20px 20px 9px;
+  }
+  .month-days button {
+    min-height: 56px;
+    font-size: 1.06rem;
+  }
+  .report-filters {
+    grid-template-columns: 1fr 1fr;
+  }
+}
+@media (min-width: 700px) {
+  .kpis {
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+    gap: 14px;
+  }
+}
+@media (max-width: 1100px) and (min-width: 900px) {
+  .plots {
+    grid-template-columns: 1.2fr 1fr;
+    gap: 12px;
+  }
+  .month-card.surface {
+    padding-inline: 7px;
+  }
+  .planner {
+    gap: 12px;
+  }
+  .kpi {
+    padding: 12px;
+  }
+}
+@media (max-width: 699px) {
+  .insights {
+    display: flex;
+    flex-direction: column;
+    gap: 14px;
+    margin: 12px 0 16px;
+  }
+  .insights .plots {
+    display: contents;
+  }
+  .insights .period-plot {
+    order: -1;
+  }
+  .bars {
+    min-height: 195px;
+    margin-left: 32px;
+  }
+  .chart-guides bdi {
+    font-size: 0.65rem;
+    width: 32px;
+    left: -35px;
+  }
+  .day-pane .reminder {
+    padding-inline-end: 51px;
+  }
+  .shell:is([data-page="reports"], [data-page="manager"]) .view-title {
+    margin: 0 0 13px;
+  }
+  .kpis {
+    gap: 10px;
+  }
+  .report-tools {
+    gap: 7px;
+  }
+  .report-comparison {
+    margin-top: 9px;
+  }
+  .plot-values {
+    margin-top: 3px;
+    padding-top: 8px;
+  }
+}
+@media (max-width: 620px) {
+  .filter-handle {
+    flex-basis: 100%;
+  }
+  .exports.actions {
+    width: 100%;
+  }
+  .exports .link {
+    flex: 1;
+    font-size: 0.88rem;
+  }
+  .plots .surface {
+    padding: 12px;
+  }
+  .kpi {
+    padding: 12px;
+    gap: 7px;
+  }
+  .kpi > span:first-child {
+    font-size: 0.82rem;
+    gap: 5px;
+  }
+  .kpi svg {
+    width: 28px;
+    height: 28px;
+  }
+  .kpi > small {
+    font-size: 0.78rem;
+  }
+  .kpi > .money {
+    font-size: min(1.27rem, calc(99cqi / (var(--length) * 0.59 + 1.9)));
+  }
+  .bars button small {
+    font-size: clamp(0.68rem, 3vw, 0.81rem);
+  }
+  .plot-values > b {
+    width: 100%;
+  }
+  .month-card.surface {
+    padding-inline: 7px;
+  }
+  .month-days {
+    margin-block: 4px;
+  }
+  .calendar-key {
+    gap: 0 10px;
+    justify-content: center;
+    font-size: 0.78rem;
+  }
+  .calendar-key button {
+    margin-inline-start: 0;
+  }
+  .month-days button:before {
+    height: 44px;
+  }
+  .day-pane .tabs {
+    margin-bottom: 0;
+  }
+  .month-days small {
+    font-size: min(0.78rem, 3vw);
+  }
+  .plan-actions .link {
+    min-height: 49px;
+  }
+}
+@media (max-width: 440px) {
+  .plan-actions .link:last-child {
+    padding-inline: 6px 39px;
+  }
+}
+@container (width < 360px) {
+  .bars {
+    margin-left: 32px;
+  }
+  .chart-guides bdi {
+    font-size: 0.65rem;
+    left: -35px;
+    width: 32px;
+  }
+  .bars button {
+    padding-inline: 0;
+  }
+  .bars button small {
+    font-size: clamp(0.64rem, 3.68cqi, 0.77rem);
+    white-space: nowrap;
+  }
+}
+@media (min-width: 700px) and (max-width: 1100px) {
+  .kpi > span:first-child {
+    min-height: 46px;
+  }
+  .ring-legend button {
+    gap: 5px;
+    padding-inline: 1px;
+    font-size: 0.85rem;
+  }
+  .ring-legend button > svg {
+    display: none;
+  }
+  .ring-legend .money {
+    font-size: 0.86rem;
+  }
+}
+@media (max-width: 360px) {
+  .plot-title h2 {
+    font-size: 0.93rem;
+  }
+  .plot-title {
+    gap: 4px;
+  }
+  .plot-title h2 svg {
+    display: none;
+  }
+  .kpi svg {
+    display: none;
+  }
+  .calendar-key {
+    gap: 0 6px;
+  }
+  .calendar-key span {
+    gap: 3px;
+  }
+  .chart-switch button {
+    padding-inline: 6px;
+  }
+}

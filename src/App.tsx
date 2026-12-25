@@ -8,6 +8,7 @@ import React, {
 } from "react";
 import {
   Warehouse,
+  MessageCircleMore,
   LogOut,
   ChevronLeft,
   House,
@@ -49,7 +50,7 @@ import { Settings, Setup } from "./Settings";
 import { EntryForm } from "./EntryForm";
 import { Planner, Alerts } from "./Planner";
 import { Documents } from "./Documents";
-import { SearchPage } from "./Search";
+import { Assistant, SearchPage } from "./Search";
 const destinations = [
   ["home", "الرئيسية", House],
   ["accounts", "الحسابات", BookOpen],
@@ -151,7 +152,10 @@ export default function App() {
       navigator.serviceWorker
         .register("/sw.js")
         .catch(() => setToast("تعذّر تجهيز وضع دون اتصال"));
-    const timer = setInterval(() => tick(today() + " " + Date.now()), 30000);
+    const refresh = () => tick(today() + " " + Date.now());
+    const timer = setInterval(refresh, 30000);
+    document.addEventListener("visibilitychange", refresh);
+    window.addEventListener("focus", refresh);
     let last = 0,
       travel = 0,
       frame = 0;
@@ -197,6 +201,8 @@ export default function App() {
     addEventListener("beforeunload", unload);
     return () => {
       clearInterval(timer);
+      document.removeEventListener("visibilitychange", refresh);
+      window.removeEventListener("focus", refresh);
       removeEventListener("scroll", scroll);
       removeEventListener("beforeunload", unload);
       visualViewport?.removeEventListener("resize", resize);
@@ -254,7 +260,7 @@ export default function App() {
     setError("");
     const next = { page, ...params };
     if (!modal) remember();
-    const swap = !!modal || replace;
+    const swap = (!!modal && modal !== "ask") || replace;
     history[swap ? "replaceState" : "pushState"](
       {
         ...history.state,
@@ -302,7 +308,7 @@ export default function App() {
     );
     setModal(name);
   }
-  const save: Context["save"] = async (fn, c, files, restore) => {
+  const save: Context["save"] = async (fn, c, files, restore, keepDraft) => {
     if (!b || saving.current) return false;
     saving.current = true;
     busy(true);
@@ -312,13 +318,13 @@ export default function App() {
       fn(copy);
       const next = await repo.save(copy, c, files, restore);
       setBook(next);
-      if (!files || restore) dirty.current = false;
+      if (!keepDraft && (!files || restore)) dirty.current = false;
       return true;
     } catch (err) {
       setError(validMessage(err));
       retry.current = () => {
-        void save(fn, c, files, restore).then((ok) => {
-          if (ok) go("home", {}, true);
+        void save(fn, c, files, restore, keepDraft).then((ok) => {
+          if (ok && !keepDraft) go("home", {}, true);
         });
       };
       return false;
@@ -501,6 +507,23 @@ export default function App() {
             </div>
           </nav>
         )}
+        {!setup && !editor && !["ask", "preview"].includes(page) && (
+          <button
+            type="button"
+            className="ask-launcher"
+            aria-label={page === "more" ? "فتح اسأل دفتري" : "اسأل دفتري"}
+            aria-haspopup="dialog"
+            aria-expanded={modal === "ask"}
+            inert={!!modal}
+            onClick={(e) => {
+              e.currentTarget.focus({ preventScroll: true });
+              sheet("ask");
+            }}
+          >
+            <MessageCircleMore aria-hidden="true" />
+            <span aria-hidden="true">اسأل دفتري</span>
+          </button>
+        )}
         {modal && <Sheet type={modal} />}
         {toast && (
           <div className="toast" role="status">
@@ -516,7 +539,7 @@ export default function App() {
             <Link on={() => setError("")}>إغلاق</Link>
           </div>
         )}
-        {!setup && !editor && !modal && <Alerts clock={clock} />}
+        {!setup && <Alerts modal={modal} />}
       </div>
     </AppContext.Provider>
   );
@@ -696,15 +719,18 @@ function Sheet({ type }: { type: string }) {
     period(a, c);
     back();
   }
+  const title =
+    type === "ask"
+      ? "اسأل دفتري"
+      : type === "add"
+        ? "إضافة"
+        : type === "warehouse"
+          ? "المستودعات"
+          : "الفترة";
   return (
     <dialog
-      aria-label={
-        type === "add"
-          ? "إضافة"
-          : type === "warehouse"
-            ? "المستودعات"
-            : "الفترة"
-      }
+      className={type === "ask" ? "ask-panel" : undefined}
+      aria-label={title}
       ref={dialog}
       onCancel={(e) => {
         e.preventDefault();
@@ -717,11 +743,8 @@ function Sheet({ type }: { type: string }) {
       <section>
         <div className="heading">
           <h2>
-            {type === "add"
-              ? "إضافة"
-              : type === "warehouse"
-                ? "المستودعات"
-                : "الفترة"}
+            {type === "ask" && <MessageCircleMore aria-hidden="true" />}
+            {title}
           </h2>
           <span
             className="sheet-grip"
@@ -749,7 +772,9 @@ function Sheet({ type }: { type: string }) {
           />
           <Link on={dismiss}>إغلاق</Link>
         </div>
-        {type === "add" ? (
+        {type === "ask" ? (
+          <Assistant panel />
+        ) : type === "add" ? (
           actions.map(([k, label, I]) => (
             <button
               key={k}
