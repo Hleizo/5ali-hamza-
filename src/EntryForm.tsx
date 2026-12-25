@@ -401,7 +401,8 @@ export function EntryForm() {
     const { entry: x, next } = review;
     return (
       <>
-        <div className="progress-step review" aria-hidden="true"/><Heading>المراجعة</Heading>
+        <div className="progress-step review" aria-hidden="true" />
+        <Heading>المراجعة</Heading>
         <Row
           title={by(next.contacts, x.contact)?.name || x.category || kinds[k]}
           note={x.date + " · " + x.ref}
@@ -546,7 +547,7 @@ export function EntryForm() {
       }}
       onChange={() => (dirty.current = true)}
     >
-      <div className="progress-step" aria-hidden="true"/>
+      <div className="progress-step" aria-hidden="true" />
       {imported && (
         <details>
           <summary className="amber">
@@ -604,7 +605,11 @@ export function EntryForm() {
           </datalist>
           <div className="actions">
             {split(store?.categories || "").map((x) => (
-              <Link key={x} cls={x===e.category?"chosen":""} on={() => set({ category: x })}>
+              <Link
+                key={x}
+                cls={x === e.category ? "chosen" : ""}
+                on={() => set({ category: x })}
+              >
                 {x}
               </Link>
             ))}

@@ -160,16 +160,14 @@ export async function makePDF(d: PrintData, repo: Repository) {
   }
   y -= 10;
   text(d.footer, 10);
-  pdf
-    .getPages()
-    .forEach((p, i) =>
-      p.drawText(i + 1 + " / " + pdf.getPageCount(), {
-        x: 275,
-        y: 24,
-        font: en,
-        size: 9,
-      }),
-    );
+  pdf.getPages().forEach((p, i) =>
+    p.drawText(i + 1 + " / " + pdf.getPageCount(), {
+      x: 275,
+      y: 24,
+      font: en,
+      size: 9,
+    }),
+  );
   return new Blob([new Uint8Array(await pdf.save())], {
     type: "application/pdf",
   });

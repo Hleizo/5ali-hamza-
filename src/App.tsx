@@ -1,7 +1,16 @@
 "use client";
-import React, { useEffect, useState, useRef, useMemo } from "react";
+import React, {
+  useEffect,
+  useLayoutEffect,
+  useState,
+  useRef,
+  useMemo,
+} from "react";
 import {
-  Warehouse, LogOut, ChevronLeft, House,
+  Warehouse,
+  LogOut,
+  ChevronLeft,
+  House,
   BookOpen,
   Plus,
   CalendarDays,
@@ -88,7 +97,7 @@ const titles: Record<string, string> = {
 const paths = (p: string) =>
   ["manager", "admin"].includes(p) ? "/" + p + "/" : "/";
 export default function App() {
-  const [direction,move]=useState('enter');
+  const [direction, move] = useState("enter");
   const [b, setBook] = useState<Book>(),
     [demo, setDemo] = useState(false),
     [w, setW] = useState(""),
@@ -219,7 +228,7 @@ export default function App() {
       }
       if (!modal) dirty.current = false;
       setModal(s.modal || "");
-      if(!modal)move('return');
+      if (!modal) move("return");
       setRoute(s.app);
       setError("");
       top.current?.classList.remove("away");
@@ -258,8 +267,15 @@ export default function App() {
       "",
       paths(page) + (demo ? "?demo" : ""),
     );
-    const before=destinations.findIndex(t=>t[0]===route.page),after=destinations.findIndex(t=>t[0]===page)
-    move(before>=0&&after>=0?after>before?'next':'previous':'enter')
+    const before = destinations.findIndex((t) => t[0] === route.page),
+      after = destinations.findIndex((t) => t[0] === page);
+    move(
+      before >= 0 && after >= 0
+        ? after > before
+          ? "next"
+          : "previous"
+        : "enter",
+    );
     setRoute(next);
     setModal("");
     top.current?.classList.remove("away");
@@ -313,7 +329,8 @@ export default function App() {
   };
   if (!b || !r || !l)
     return (
-      <main role="status" className="loader"><Brand/>
+      <main role="status" className="loader">
+        <Brand />
         {error || "—"}
         {error && <Link on={() => location.reload()}>إعادة المحاولة</Link>}
       </main>
@@ -340,6 +357,7 @@ export default function App() {
           "expense",
           "reports",
           "projection",
+          "success",
           "detail",
           "contact",
         ].includes(page)
@@ -378,9 +396,13 @@ export default function App() {
   const title = page === "entry" ? kinds[route.kind as Kind] : titles[page];
   return (
     <AppContext.Provider value={value}>
-      <div data-page={setup?"setup":page} data-motion={direction} className={"shell " + (editor || setup ? "editing" : "")}>
+      <div
+        data-page={setup ? "setup" : page}
+        data-motion={direction}
+        className={"shell " + (editor || setup ? "editing" : "")}
+      >
         {!setup && (
-          <header ref={top}>
+          <header inert={!!modal} ref={top}>
             <div className="bar">
               {page !== "home" && (
                 <button aria-label="رجوع" className="icon" onClick={back}>
@@ -392,13 +414,15 @@ export default function App() {
                 disabled={editor}
                 onClick={() => sheet("warehouse")}
               >
-                <Warehouse/><span>{wh(b, editor ? (route.w ?? w) : w)}</span>
+                <Warehouse />
+                <span>{wh(b, editor ? (route.w ?? w) : w)}</span>
                 {!editor && <ChevronDown size={18} />}
               </button>
               {page === "home" ||
               ["cash", "reports", "buy", "sale", "expense"].includes(page) ? (
                 <button className="period" onClick={() => sheet("period")}>
-                  <CalendarDays/>{from === month() && to === end() ? (
+                  <CalendarDays />
+                  {from === month() && to === end() ? (
                     "هذا الشهر"
                   ) : (
                     <bdi>{from.slice(0, 7)}</bdi>
@@ -416,11 +440,20 @@ export default function App() {
                   </button>
                 )
               )}
-            {demo && <button className="demo" aria-label="بيانات تجريبية · خروج" onClick={()=>location.assign("/")}><span>تجريبي</span><LogOut/></button>}
+              {demo && (
+                <button
+                  className="demo"
+                  aria-label="بيانات تجريبية · خروج"
+                  onClick={() => location.assign("/")}
+                >
+                  <span>تجريبي</span>
+                  <LogOut />
+                </button>
+              )}
             </div>
           </header>
         )}
-        <main key={JSON.stringify(route) + (editor ? "" : w)}>
+        <main inert={!!modal} key={JSON.stringify(route) + (editor ? "" : w)}>
           {setup ? (
             <Setup />
           ) : (
@@ -431,21 +464,31 @@ export default function App() {
           )}
         </main>
         {!editor && !setup && (
-          <nav aria-label="التنقل الرئيسي">
-            <div className="nav-logo"><Brand name={b.profile.title}/></div>
-            <div className="nav-items" style={{'--tab':destinations.findIndex(([id])=>selected===id)} as React.CSSProperties}>
-            <span aria-hidden="true" className="nav-indicator"/>
+          <nav inert={!!modal} aria-label="التنقل الرئيسي">
+            <div className="nav-logo">
+              <Brand name={b.profile.title} />
+            </div>
+            <div
+              className="nav-items"
+              style={
+                {
+                  "--tab": destinations.findIndex(([id]) => selected === id),
+                } as React.CSSProperties
+              }
+            >
+              <span aria-hidden="true" className="nav-indicator" />
               {destinations.map(([id, label, Icon]) => (
                 <button
                   key={id}
                   aria-current={selected === id ? "page" : undefined}
-                  aria-expanded={id==="add"?modal==="add":undefined}
+                  aria-expanded={id === "add" ? modal === "add" : undefined}
                   aria-label={label}
                   onClick={() => (id === "add" ? sheet("add") : go(id))}
                 >
                   {id === "add" ? (
                     <span className="plus">
-                      <Icon /><span>إضافة</span>
+                      <Icon />
+                      <span>إضافة</span>
                     </span>
                   ) : (
                     <>
@@ -534,7 +577,12 @@ function Screen() {
     case "success":
       return (
         <>
-          <div className="success-art" aria-hidden="true"><svg viewBox="0 0 100 100"><circle cx="50" cy="50" r="43" pathLength="1"/><path pathLength="1" d="M29 51l14 14 30-31"/></svg></div>
+          <div className="success-art" aria-hidden="true">
+            <svg viewBox="0 0 100 100">
+              <circle cx="50" cy="50" r="43" pathLength="1" />
+              <path pathLength="1" d="M29 51l14 14 30-31" />
+            </svg>
+          </div>
           <p role="status">
             تم تسجيل{" "}
             {route.kind === "sale" || route.kind === "buy"
@@ -571,8 +619,63 @@ function Sheet({ type }: { type: string }) {
   const { b, w, go, back, from, to, period, switchW } = useApp(),
     [search, set] = useState(""),
     [range, dates] = useState([from, to]),
-    dialog = useRef<HTMLDialogElement>(null);
-  useEffect(() => {
+    dialog = useRef<HTMLDialogElement>(null),
+    drag = useRef<{ id: number; y: number; start: number } | null>(null),
+    closing = useRef(false);
+
+  function dismiss() {
+    const node = dialog.current;
+    if (!node || closing.current) return;
+    closing.current = true;
+    if (
+      matchMedia("(prefers-reduced-motion: reduce)").matches ||
+      !node.animate
+    ) {
+      back();
+      return;
+    }
+    node.classList.add("leaving");
+    const exit = node.animate(
+      [
+        { transform: getComputedStyle(node).transform, opacity: 1 },
+        {
+          transform: matchMedia("(min-width: 900px)").matches
+            ? "translateY(18px) scale(.96)"
+            : "translateY(100%)",
+          opacity: 0,
+        },
+      ],
+      { duration: 180, easing: "cubic-bezier(.32,0,.55,1)", fill: "forwards" },
+    );
+    exit.onfinish = () => {
+      if (node.isConnected) back();
+    };
+  }
+  function move(e: React.PointerEvent) {
+    const node = dialog.current,
+      start = drag.current;
+    if (!node || !start || start.id !== e.pointerId) return;
+    node.style.transform =
+      "translateY(" + Math.max(0, e.clientY - start.y) + "px)";
+  }
+  function release(e: React.PointerEvent) {
+    const node = dialog.current,
+      start = drag.current;
+    if (!node || !start || start.id !== e.pointerId) return;
+    drag.current = null;
+    const distance = e.clientY - start.y;
+    if (
+      e.type === "pointerup" &&
+      (distance > 86 ||
+        (distance > 28 && distance / (e.timeStamp - start.start) > 0.5))
+    ) {
+      dismiss();
+    } else {
+      node.style.removeProperty("transition");
+      node.style.removeProperty("transform");
+    }
+  }
+  useLayoutEffect(() => {
     const d = dialog.current!;
     d.showModal();
     document.body.style.overflow = "hidden";
@@ -605,10 +708,10 @@ function Sheet({ type }: { type: string }) {
       ref={dialog}
       onCancel={(e) => {
         e.preventDefault();
-        back();
+        dismiss();
       }}
       onClick={(e) => {
-        if (e.target === dialog.current) back();
+        if (e.target === dialog.current) dismiss();
       }}
     >
       <section>
@@ -620,7 +723,31 @@ function Sheet({ type }: { type: string }) {
                 ? "المستودعات"
                 : "الفترة"}
           </h2>
-          <Link on={back}>إغلاق</Link>
+          <span
+            className="sheet-grip"
+            aria-hidden="true"
+            onPointerDown={(e) => {
+              if (
+                !e.isPrimary ||
+                e.button !== 0 ||
+                closing.current ||
+                !dialog.current
+              )
+                return;
+              e.currentTarget.setPointerCapture(e.pointerId);
+              dialog.current.style.transition = "none";
+              drag.current = {
+                id: e.pointerId,
+                y: e.clientY,
+                start: e.timeStamp,
+              };
+            }}
+            onPointerMove={move}
+            onPointerUp={release}
+            onPointerCancel={release}
+            onLostPointerCapture={release}
+          />
+          <Link on={dismiss}>إغلاق</Link>
         </div>
         {type === "add" ? (
           actions.map(([k, label, I]) => (
@@ -631,8 +758,11 @@ function Sheet({ type }: { type: string }) {
                 go(k === "capture" ? "capture" : "entry", { kind: k, w })
               }
             >
-              <span className={"symbol "+k}><I /></span>
-              {label}<ChevronLeft/>
+              <span className={"symbol " + k}>
+                <I />
+              </span>
+              {label}
+              <ChevronLeft />
             </button>
           ))
         ) : type === "warehouse" ? (
@@ -647,8 +777,8 @@ function Sheet({ type }: { type: string }) {
               <Row
                 key={t.id}
                 title={t.name}
-                icon={<Warehouse/>}
-                cls={t.id===w?"picked":""}
+                icon={<Warehouse />}
+                cls={t.id === w ? "picked" : ""}
                 note={t.activity}
                 end={t.id === w && <Check />}
                 on={() => {

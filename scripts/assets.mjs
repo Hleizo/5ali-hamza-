@@ -46,7 +46,7 @@ for (const lang of ["arabic", "latin"])
     ),
   );
 for (const size of [180, 192, 512])
-  await sharp('public/mark.svg',{density: 600})
+  await sharp("public/mark.svg", { density: 600 })
     .resize(size)
     .png()
     .toFile("public/" + size + ".png");

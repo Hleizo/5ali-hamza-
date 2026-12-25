@@ -1,5 +1,21 @@
 import React, { useState } from "react";
-import { Eye, EyeOff, ArrowDownLeft, ArrowUpRight, FilePlus2, ReceiptText, ChevronLeft, ChartColumn, ArrowLeft, Wallet, ChartSpline } from "lucide-react";
+import {
+  Eye,
+  EyeOff,
+  ArrowDownLeft,
+  ArrowUpRight,
+  FilePlus2,
+  ReceiptText,
+  ChevronLeft,
+  ChartColumn,
+  ArrowLeft,
+  Wallet,
+  ChartSpline,
+  ArrowRightLeft,
+  ClipboardCheck,
+  BanknoteArrowUp,
+  BanknoteArrowDown,
+} from "lucide-react";
 import {
   Book,
   Kind,
@@ -98,72 +114,253 @@ export function Finance() {
     }
   }
 }
-const shortcuts=[['in','قبض',ArrowDownLeft],['out','دفع',ArrowUpRight],['expense','مصروف',ReceiptText],['sale','فاتورة بيع',FilePlus2]] as const
+const shortcuts = [
+  ["in", "قبض", ArrowDownLeft],
+  ["out", "دفع", ArrowUpRight],
+  ["expense", "مصروف", ReceiptText],
+  ["sale", "فاتورة بيع", FilePlus2],
+] as const;
 
 // This is decorative linework. All data marks live in CashComparison.
-function Ribbon(){
- return <svg aria-hidden="true" viewBox="0 0 500 300" preserveAspectRatio="xMinYMid slice" className="ribbon">
- <defs><linearGradient id="thread" x1="0" y1="0" x2="1" y2=".5"><stop stopColor="#97fff3"/><stop offset=".5" stopColor="#b6aeff"/><stop offset="1" stopColor="#826ef7" stopOpacity="0"/></linearGradient></defs>
- <g stroke="url(#thread)" fill="none" strokeWidth=".95">
- {Array.from({length:29},(_,i)=><path key={i} d={`M-60 ${18+i*4} C70 ${-50+i*5},82 ${240-i*3.5},204 ${121+i*1.4} S284 ${65+i*4},406 ${-18+i*3.5}`} />)}
- </g>
- </svg>
+function moveRibbon(e: React.PointerEvent<HTMLElement>) {
+  const card = e.currentTarget;
+  if (
+    e.type === "pointerleave" ||
+    e.type === "pointercancel" ||
+    e.type === "pointerup"
+  ) {
+    card.style.removeProperty("--drift");
+    card.style.removeProperty("--rise");
+    return;
+  }
+  const { left, top, width, height } = card.getBoundingClientRect();
+  card.style.setProperty(
+    "--drift",
+    ((e.clientX - left) / width - 0.5) * 16 + "px",
+  );
+  card.style.setProperty(
+    "--rise",
+    ((e.clientY - top) / height - 0.5) * 12 + "px",
+  );
 }
-function CashComparison(){
- const {r,go,hidden}=useApp()
- const [compare,set]=useState(false)
- const pairs=compare?[['إلنا',r.ar],['علينا',r.ap]] as const:[['المقبوضات',r.incoming],['المدفوعات',r.outgoing]] as const
- const ceiling=Math.max(1,pairs[0][1],pairs[1][1])
- return <section className="comparison surface">
- <div className="spread"><h2><ChartColumn/>{compare?'الذمم الحالية':'حركة الصندوق'}</h2>
- <button className="compare-switch" aria-pressed={compare} onClick={()=>set(!compare)}>{compare?'الصندوق':'الذمم'}<ChartSpline/></button></div>
- <div key={String(compare)}>
- {pairs.map(([label,n],i)=><button key={label} className="comparison-row" onClick={()=>compare?go('debts',{tab:i?'علينا للموردين':'إلنا عند العملاء'}):go('cash')}>
- <span className="spread">{label}<Money n={n}/></span>
- <span className="track"><span style={{width:hidden?'0':100*n/ceiling+'%'}}/></span>
- </button>)}
- </div>
- <button className="report-link" onClick={()=>go(compare?'debts':'reports')}>{compare?'عرض الذمم':'عرض التقارير'}<ArrowLeft/></button>
- </section>
+function Ribbon() {
+  return (
+    <svg
+      aria-hidden="true"
+      viewBox="0 0 500 300"
+      preserveAspectRatio="xMinYMid slice"
+      className="ribbon"
+    >
+      <defs>
+        <linearGradient id="thread" x1="0" y1="0" x2="1" y2=".5">
+          <stop stopColor="#97fff3" />
+          <stop offset=".5" stopColor="#b6aeff" />
+          <stop offset="1" stopColor="#826ef7" stopOpacity="0" />
+        </linearGradient>
+      </defs>
+      <g stroke="url(#thread)" fill="none" strokeWidth=".95">
+        {Array.from({ length: 29 }, (_, i) => (
+          <path
+            key={i}
+            className={i === 7 ? "pulse" : undefined}
+            pathLength={i === 7 ? 550 : undefined}
+            d={`M-60 ${18 + i * 4} C70 ${-50 + i * 5},82 ${240 - i * 3.5},204 ${121 + i * 1.4} S284 ${65 + i * 4},406 ${-18 + i * 3.5}`}
+          />
+        ))}
+      </g>
+    </svg>
+  );
+}
+function CashComparison() {
+  const { r, go, hidden } = useApp();
+  const [compare, set] = useState(false);
+  const pairs = compare
+    ? ([
+        ["إلنا", r.ar],
+        ["علينا", r.ap],
+      ] as const)
+    : ([
+        ["المقبوضات", r.incoming],
+        ["المدفوعات", r.outgoing],
+      ] as const);
+  const ceiling = Math.max(1, pairs[0][1], pairs[1][1]);
+  return (
+    <section className="comparison surface">
+      <div className="spread">
+        <h2>
+          <ChartColumn />
+          {compare ? "الذمم الحالية" : "حركة الصندوق"}
+        </h2>
+        <button
+          className="compare-switch"
+          aria-pressed={compare}
+          onClick={() => set(!compare)}
+        >
+          {compare ? "الصندوق" : "الذمم"}
+          <ChartSpline />
+        </button>
+      </div>
+      <div key={String(compare)}>
+        {pairs.map(([label, n], i) => (
+          <button
+            key={label}
+            className="comparison-row"
+            onClick={() =>
+              compare
+                ? go("debts", {
+                    tab: i ? "علينا للموردين" : "إلنا عند العملاء",
+                  })
+                : go("cash")
+            }
+          >
+            <span className="spread">
+              {label}
+              <Money n={n} />
+            </span>
+            <span className="track">
+              <span
+                style={{ width: hidden ? "0" : (100 * n) / ceiling + "%" }}
+              />
+            </span>
+          </button>
+        ))}
+      </div>
+      <button
+        className="report-link"
+        onClick={() => go(compare ? "debts" : "reports")}
+      >
+        {compare ? "عرض الذمم" : "عرض التقارير"}
+        <ArrowLeft />
+      </button>
+    </section>
+  );
 }
 function Home() {
- const {r,w,go,hidden,privacy,from,to}=useApp()
- const [expanded,expand]=useState(false)
- const flows=r.flows.slice(-3).reverse()
- return <div className="overview">
- <div className="overview-balance">
- <section className="vault">
- <Ribbon/>
- <div className="balanceLabel"><Wallet/> رصيد الصندوق الآن
- <button className="icon" aria-label={hidden?"إظهار المبالغ":"إخفاء المبالغ"} onClick={privacy} aria-pressed={hidden}>
- {hidden?<EyeOff/>:<Eye/>}
- </button>
- <button className="expand-chart" aria-expanded={expanded} aria-label="مقارنة الأرصدة" onClick={()=>expand(!expanded)}><ChartColumn/></button>
- </div>
- <button className="balance" onClick={()=>go("cash")}><Money n={r.current} big/></button>
- <div className="vault-foot">
- <button onClick={()=>go("debts",{tab:"إلنا عند العملاء"})}><span><ArrowDownLeft/>إلنا<ChevronLeft/></span><Money n={r.ar}/></button>
- <button onClick={()=>go("debts",{tab:"علينا للموردين"})}><span><ArrowUpRight/>علينا<ChevronLeft/></span><Money n={r.ap}/></button>
- </div>
- </section>
- <div className={'flow-panel '+(expanded?'open':'')}><div><CashComparison/></div></div>
- <div className="shortcuts">{shortcuts.map(([kind,text,Glyph])=>
- <button key={kind} onClick={()=>go("entry",{w,kind})}><span className={"symbol "+kind}><Glyph/></span>{text}</button>)}</div>
- <Reminder/>
- </div>
- <div className="overview-history">
- <section className="recent surface">
- <Heading action={<Link on={()=>go("cash")}>عرض الكل<ChevronLeft/></Link>}>آخر الحركات</Heading>
- {(from!==month()||to!==end())&&<small><bdi>{from} — {to}</bdi></small>}
- <AmountColumn values={flows.map(j=>j.amount)}>
- {flows.map(j=><EntryRow key={j.e.id} e={j.e} n={j.amount}/>)}
- </AmountColumn>
- {!flows.length&&<Empty action={<Link on={()=>go("entry",{kind:"expense",w})}>إضافة مصروف</Link>}>ما في حركات لهذا الشهر</Empty>}
- </section>
- <CashComparison/>
- {!w&&<section className="surface"><Breakdown/></section>}
- </div>
- </div>
+  const { r, w, go, hidden, privacy, from, to } = useApp();
+  const [expanded, expand] = useState(false);
+  const flows = r.flows.slice(-3).reverse();
+  return (
+    <div className="overview">
+      <div className="overview-balance">
+        <section
+          className="vault"
+          onPointerDown={moveRibbon}
+          onPointerMove={moveRibbon}
+          onPointerLeave={moveRibbon}
+          onPointerCancel={moveRibbon}
+          onPointerUp={moveRibbon}
+        >
+          <Ribbon />
+          <div className="balanceLabel">
+            <Wallet /> رصيد الصندوق الآن
+            <button
+              className="icon"
+              aria-label={hidden ? "إظهار المبالغ" : "إخفاء المبالغ"}
+              onClick={privacy}
+              aria-pressed={hidden}
+            >
+              {hidden ? <EyeOff /> : <Eye />}
+            </button>
+            <button
+              className="expand-chart"
+              aria-expanded={expanded}
+              aria-label="مقارنة الأرصدة"
+              onClick={() => expand(!expanded)}
+            >
+              <ChartColumn />
+            </button>
+          </div>
+          <button className="balance" onClick={() => go("cash")}>
+            <Money n={r.current} big />
+          </button>
+          <div className="vault-foot">
+            <button onClick={() => go("debts", { tab: "إلنا عند العملاء" })}>
+              <span>
+                <ArrowDownLeft />
+                إلنا
+                <ChevronLeft />
+              </span>
+              <Money n={r.ar} />
+            </button>
+            <button onClick={() => go("debts", { tab: "علينا للموردين" })}>
+              <span>
+                <ArrowUpRight />
+                علينا
+                <ChevronLeft />
+              </span>
+              <Money n={r.ap} />
+            </button>
+          </div>
+        </section>
+        <div
+          inert={!expanded}
+          className={"flow-panel " + (expanded ? "open" : "")}
+        >
+          <div>
+            <CashComparison />
+          </div>
+        </div>
+        <div className="shortcuts">
+          {shortcuts.map(([kind, text, Glyph]) => (
+            <button
+              key={kind}
+              aria-label={"إضافة " + text}
+              onClick={() => go("entry", { w, kind })}
+            >
+              <span className={"symbol " + kind}>
+                <Glyph />
+              </span>
+              {text}
+            </button>
+          ))}
+        </div>
+        <Reminder />
+      </div>
+      <div className="overview-history">
+        <section className="recent surface">
+          <Heading
+            action={
+              <Link on={() => go("cash")}>
+                عرض الكل
+                <ChevronLeft />
+              </Link>
+            }
+          >
+            آخر الحركات
+          </Heading>
+          {(from !== month() || to !== end()) && (
+            <small>
+              <bdi>
+                {from} — {to}
+              </bdi>
+            </small>
+          )}
+          <AmountColumn values={flows.map((j) => j.amount)}>
+            {flows.map((j) => (
+              <EntryRow key={j.e.id} e={j.e} n={j.amount} />
+            ))}
+          </AmountColumn>
+          {!flows.length && (
+            <Empty
+              action={
+                <Link on={() => go("entry", { kind: "expense", w })}>
+                  إضافة مصروف
+                </Link>
+              }
+            >
+              ما في حركات لهذا الشهر
+            </Empty>
+          )}
+        </section>
+        <CashComparison />
+        {!w && (
+          <section className="surface">
+            <Breakdown />
+          </section>
+        )}
+      </div>
+    </div>
+  );
 }
 function Breakdown() {
   const { b, l, from, to, go, switchW } = useApp();
@@ -198,25 +395,39 @@ function Cash() {
   const r = report(b, l, w, from, to, ac);
   return (
     <>
-      <Link on={() => go("projection")}>المتاح بعد سداد المستحقات</Link>
-      <Field
-        label="الحساب"
-        v={ac}
-        set={set}
-        options={options(b.accounts.filter(scope(w)), "كل الحسابات")}
-      />
-      <Row title="أول الفترة" note={from} end={<Money n={r.starting} />} />
-      <Row title="المقبوضات" end={<Money n={r.incoming} />} />
-      <Row title="المدفوعات" end={<Money n={r.outgoing} />} />
-      <Row
-        title="آخر الفترة"
-        cls="final"
-        note={to}
-        end={<Money n={r.closing} />}
-      />
-      <div className="actions">
-        {(["deposit", "withdraw", "transfer", "count"] as const).map((kind) => (
+      <Link cls="forecast-link" on={() => go("projection")}>
+        <ChartSpline />
+        المتاح بعد سداد المستحقات
+        <ChevronLeft />
+      </Link>
+      <section className="surface cash-statement">
+        <Field
+          label="الحساب"
+          v={ac}
+          set={set}
+          options={options(b.accounts.filter(scope(w)), "كل الحسابات")}
+        />
+        <Row title="أول الفترة" note={from} end={<Money n={r.starting} />} />
+        <Row title="المقبوضات" end={<Money n={r.incoming} />} />
+        <Row title="المدفوعات" end={<Money n={r.outgoing} />} />
+        <Row
+          title="آخر الفترة"
+          cls="final"
+          note={to}
+          end={<Money n={r.closing} />}
+        />
+      </section>
+      <div className="actions cash-actions">
+        {(
+          [
+            ["deposit", BanknoteArrowDown],
+            ["withdraw", BanknoteArrowUp],
+            ["transfer", ArrowRightLeft],
+            ["count", ClipboardCheck],
+          ] as const
+        ).map(([kind, Glyph]) => (
           <Link key={kind} on={() => go("entry", { kind, w })}>
+            <Glyph />
             {kinds[kind]}
           </Link>
         ))}
@@ -720,7 +931,7 @@ function Projection() {
       <Row
         cls="final"
         title={p.base < 0 ? "عجز متوقع" : "المتاح بعد السداد"}
-        end={<Money n={p.base} />}
+        end={<Money key={p.base} n={p.base} />}
       />
       <Heading>مع تحصيلات مختارة</Heading>
       {p.optional.map((i, j) => (
@@ -732,7 +943,11 @@ function Projection() {
           {name(b, i.e)} · {i.date} <Money n={i.amount} />
         </Toggle>
       ))}
-      <Row title="مع التحصيل" end={<Money n={p.result} />} />
+      <Row
+        title="مع التحصيل"
+        cls="final"
+        end={<Money key={p.result} n={p.result} />}
+      />
       {p.unknown.length > 0 && (
         <>
           <Heading>بلا موعد · خارج الحساب</Heading>

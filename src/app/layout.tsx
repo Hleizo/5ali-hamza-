@@ -2,7 +2,7 @@ import "./style.css";
 export const metadata = {
   title: "دفتري",
   manifest: "/manifest.webmanifest",
-  icons: { icon:"/mark.svg", apple: "/180.png" },
+  icons: { icon: "/mark.svg", apple: "/180.png" },
 };
 export const viewport = {
   width: "device-width",

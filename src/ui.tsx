@@ -8,7 +8,42 @@ import React, {
 import { Book, Entry, Kind, by, format, kinds, today } from "./model";
 import { Ledger, Report, state, due } from "./accounting";
 import { Change, Repository } from "./repository";
-import { ChevronLeft, ArrowDownLeft, ArrowUpRight, FileText, Files, ArrowLeftRight, PackageOpen, Truck, ReceiptText, Wallet, Layers, BookOpen, ShoppingBag, Store, ChartNoAxesCombined, Warehouse, UsersRound, MessagesSquare, SlidersHorizontal, Search, ScanLine, Paperclip, FileClock, LockKeyhole, History, DatabaseBackup, Building2, Percent, BellRing, Landmark, ListChecks, LoaderCircle, FolderOpen, type LucideIcon } from "lucide-react";
+import {
+  ChevronLeft,
+  ArrowDownLeft,
+  ArrowUpRight,
+  FileText,
+  Files,
+  ArrowLeftRight,
+  PackageOpen,
+  Truck,
+  ReceiptText,
+  Wallet,
+  Layers,
+  BookOpen,
+  ShoppingBag,
+  Store,
+  ChartNoAxesCombined,
+  Warehouse,
+  UsersRound,
+  MessagesSquare,
+  SlidersHorizontal,
+  Search,
+  ScanLine,
+  Paperclip,
+  FileClock,
+  LockKeyhole,
+  History,
+  DatabaseBackup,
+  Building2,
+  Percent,
+  BellRing,
+  Landmark,
+  ListChecks,
+  LoaderCircle,
+  FolderOpen,
+  type LucideIcon,
+} from "lucide-react";
 export type Route = {
   page: string;
   id?: string;
@@ -89,9 +124,11 @@ export function Row({
   end,
   on,
   arrow = false,
-  cls = "",icon,
+  cls = "",
+  icon,
 }: {
-  icon?: N; title: N;
+  icon?: N;
+  title: N;
   note?: N;
   end?: N;
   on?: () => void;
@@ -100,7 +137,7 @@ export function Row({
 }) {
   const body = (
     <>
-      {icon&&<span className="symbol">{icon}</span>}
+      {icon && <span className="symbol">{icon}</span>}
       <span className="rowtext">
         <span>{title}</span>
         {note && <small>{note}</small>}
@@ -160,7 +197,8 @@ export function Primary({
       className="primary"
       onClick={on}
     >
-      {pending&&<LoaderCircle className="spin" aria-hidden="true"/>}{children}
+      {pending && <LoaderCircle className="spin" aria-hidden="true" />}
+      {children}
     </button>
   );
   return sticky ? <div className="stickyAction">{btn}</div> : btn;
@@ -208,9 +246,12 @@ export function Field({
     ) => set(e.target.value),
   };
   return (
-    <label data-kind={options?'select':type} className={"field " + (large ? "large" : "")}>
+    <label
+      data-kind={options ? "select" : type}
+      className={"field " + (large ? "large" : "")}
+    >
       <span>{label}</span>
-      {large&&<span className="currency-unit">د.أ</span>}
+      {large && <span className="currency-unit">د.أ</span>}
       {options ? (
         <select {...props}>
           {options.map((x) => {
@@ -277,8 +318,16 @@ export function Tabs({
   set: (s: string) => void;
 }) {
   return (
-    <div className="tabs" style={{"--pos":items.indexOf(v),"--total":items.length} as React.CSSProperties}>
-      <span aria-hidden="true" className="tab-glider"/>
+    <div
+      className="tabs"
+      style={
+        {
+          "--pos": items.indexOf(v),
+          "--total": items.length,
+        } as React.CSSProperties
+      }
+    >
+      <span aria-hidden="true" className="tab-glider" />
       {items.map((x) => (
         <button
           key={x}
@@ -308,7 +357,8 @@ export function Empty({
 }) {
   return (
     <div className="empty">
-      <FolderOpen aria-hidden="true"/>{children}
+      <FolderOpen aria-hidden="true" />
+      {children}
       {action && <div>{action}</div>}
     </div>
   );
@@ -366,11 +416,25 @@ export function EntryRow({
         ? "دفعة لمورد"
         : kinds[e.kind];
   const id = e.kind === "in" && origin ? origin.ref : e.ref;
-  const Icon=expense?(expense.category==="نقل"?Truck:ReceiptText):e.kind==="transfer"?ArrowLeftRight:e.kind==="in"||e.kind==="deposit"?ArrowDownLeft:e.kind==="out"||e.kind==="withdraw"?ArrowUpRight:e.kind==="buy"?ShoppingBag:e.kind==="stock"?PackageOpen:FileText
+  const Icon = expense
+    ? expense.category === "نقل"
+      ? Truck
+      : ReceiptText
+    : e.kind === "transfer"
+      ? ArrowLeftRight
+      : e.kind === "in" || e.kind === "deposit"
+        ? ArrowDownLeft
+        : e.kind === "out" || e.kind === "withdraw"
+          ? ArrowUpRight
+          : e.kind === "buy"
+            ? ShoppingBag
+            : e.kind === "stock"
+              ? PackageOpen
+              : FileText;
   return (
     <Row
-      cls={"transaction "+(expense?"expense":e.kind)}
-      icon={<Icon/>}
+      cls={"transaction " + (expense ? "expense" : e.kind)}
+      icon={<Icon />}
       title={expense?.notes || name(b, e)}
       note={
         <>
@@ -489,26 +553,57 @@ export function Statement({
     </AmountColumn>
   );
 }
-const directoryIcons:Record<string,LucideIcon>={
- cash:Wallet,debts:Layers,buy:ShoppingBag,sale:Store,expense:ReceiptText,reports:ChartNoAxesCombined,warehouses:Warehouse,companies:Files,ask:MessagesSquare,admin:SlidersHorizontal,search:Search,contacts:UsersRound,documents:Files,capture:ScanLine,files:Paperclip,profile:Building2,opening:BookOpen,accountList:Landmark,settings:ListChecks,templates:FileText,tax:Percent,preferences:BellRing,review:FileClock,lock:LockKeyhole,audit:History,backup:DatabaseBackup
-}
+const directoryIcons: Record<string, LucideIcon> = {
+  cash: Wallet,
+  debts: Layers,
+  buy: ShoppingBag,
+  sale: Store,
+  expense: ReceiptText,
+  reports: ChartNoAxesCombined,
+  warehouses: Warehouse,
+  companies: Files,
+  ask: MessagesSquare,
+  admin: SlidersHorizontal,
+  search: Search,
+  contacts: UsersRound,
+  documents: Files,
+  capture: ScanLine,
+  files: Paperclip,
+  profile: Building2,
+  opening: BookOpen,
+  accountList: Landmark,
+  settings: ListChecks,
+  templates: FileText,
+  tax: Percent,
+  preferences: BellRing,
+  review: FileClock,
+  lock: LockKeyhole,
+  audit: History,
+  backup: DatabaseBackup,
+};
 export function Directory({
   items,
 }: {
   items: [string, string, string?, string?][];
 }) {
   const { go } = useApp();
-  return <div className="directory">{items.map(([title, page, id, note]) => {
-    const Glyph=directoryIcons[id||page]||FileText
-    return <Row
-      key={title}
-      title={title}
-      icon={<Glyph/>}
-      note={note}
-      arrow
-      on={() => go(page, { id })}
-    />
-  })}</div>
+  return (
+    <div className="directory">
+      {items.map(([title, page, id, note]) => {
+        const Glyph = directoryIcons[id || page] || FileText;
+        return (
+          <Row
+            key={title}
+            title={title}
+            icon={<Glyph />}
+            note={note}
+            arrow
+            on={() => go(page, { id })}
+          />
+        );
+      })}
+    </div>
+  );
 }
 export function Range({
   a,

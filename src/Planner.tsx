@@ -1,4 +1,4 @@
-import {BellRing,ChevronLeft,CalendarDays, ListChecks} from 'lucide-react';
+import { BellRing, ChevronLeft, CalendarDays, ListChecks } from "lucide-react";
 import React, { useState, useEffect } from "react";
 import {
   useApp,
@@ -87,16 +87,22 @@ export function Reminder() {
       className="reminder"
       onClick={() => go("task", { id: t.id, w: t.w })}
     >
-      <span className="bell"><BellRing/></span><span className="reminder-body"><small className={late(t) ? "red" : "green"}>
-        {late(t) ? "متأخر · " : ""}
-        {t.date === today()
-          ? "اليوم"
-          : t.date === shift(today(), 1)
-            ? "بكرا"
-            : t.date}
-        {t.time ? "، " + timeText(t, b.profile.arabic) : ""}
-      </small>{t.title}</span>
-      <ChevronLeft/>
+      <span className="bell">
+        <BellRing />
+      </span>
+      <span className="reminder-body">
+        <small className={late(t) ? "red" : "green"}>
+          {late(t) ? "متأخر · " : ""}
+          {t.date === today()
+            ? "اليوم"
+            : t.date === shift(today(), 1)
+              ? "بكرا"
+              : t.date}
+          {t.time ? "، " + timeText(t, b.profile.arabic) : ""}
+        </small>
+        {t.title}
+      </span>
+      <ChevronLeft />
     </button>
   );
 }
@@ -149,7 +155,7 @@ export function Planner() {
               })
             }
           >
-            {k==="موعد"?<CalendarDays/>:<ListChecks/>}+ {k}
+            {k === "موعد" ? <CalendarDays /> : <ListChecks />}+ {k}
           </Link>
         ))}
       </div>
@@ -161,7 +167,10 @@ export function Planner() {
             v={day}
             set={(x) => x && date(x)}
           />
-          <div className="calendar-grid grid grid-cols-7 text-center" key={month(day)}>
+          <div
+            className="calendar-grid grid grid-cols-7 text-center"
+            key={month(day)}
+          >
             {["ح", "ن", "ث", "ر", "خ", "ج", "س"].map((x) => (
               <span key={x}>{x}</span>
             ))}

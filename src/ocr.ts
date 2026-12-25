@@ -11,7 +11,7 @@
       cacheMethod: "none",
       logger: (m) => {
         if (m.status === "recognizing text")
-          progress("Ù‚Ø±Ø§Ø¡Ø© Ø§Ù„Ù†Øµ " + Math.round(m.progress * 100) + "%");
+          progress("قراءة النص " + Math.round(m.progress * 100) + "%");
       },
     });
     const text = (await worker.recognize(file)).data.text.replace(
@@ -59,7 +59,7 @@
     const pages = [];
     try {
       for (let i = 1; i <= doc.numPages; i++) {
-        progress("Ù‚Ø±Ø§Ø¡Ø© ØµÙØ­Ø© " + i + " / " + doc.numPages);
+        progress("قراءة صفحة " + i + " / " + doc.numPages);
         const page = await doc.getPage(i);
         const s = (await page.getTextContent()).items
           .map((t) => ("str" in t ? t.str + (t.hasEOL ? "\n" : " ") : ""))

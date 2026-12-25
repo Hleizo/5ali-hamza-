@@ -3,7 +3,9 @@ const assets = readdirSync("out", { recursive: true })
   .map((s) => "/" + s.replaceAll("\\", "/"))
   .filter(
     (s) =>
-      /\.(html|css|js|mjs|svg|png|woff2|ttf|pfb|wasm|gz|webmanifest)$/.test(s) &&
+      /\.(html|css|js|mjs|svg|png|woff2|ttf|pfb|wasm|gz|webmanifest)$/.test(
+        s,
+      ) &&
       !s.startsWith("/404") &&
       s !== "/sw.js" &&
       !s.includes("_not-found"),

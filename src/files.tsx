@@ -1,5 +1,5 @@
 import { useState } from "react";
-import {Camera,UploadCloud} from "lucide-react";
+import { Camera, UploadCloud } from "lucide-react";
 import { uid, by } from "./model";
 import { useApp, Link, useBlob } from "./ui";
 import { fingerprint, validFile } from "./repository";
@@ -57,7 +57,8 @@ export function Upload({
   }
   return (
     <label className="field file-pick">
-      {camera?<Camera/>:<UploadCloud/>}{label}
+      {camera ? <Camera /> : <UploadCloud />}
+      {label}
       <input
         type="file"
         accept={

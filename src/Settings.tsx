@@ -1,5 +1,12 @@
-import {ArrowLeft,Building2,Warehouse as WarehouseIcon,ImagePlus,RotateCcw,PlayCircle} from "lucide-react";
-import {Brand,Studio} from "./Studio";
+import {
+  ArrowLeft,
+  Building2,
+  Warehouse as WarehouseIcon,
+  ImagePlus,
+  RotateCcw,
+  PlayCircle,
+} from "lucide-react";
+import { Brand, Studio } from "./Studio";
 import React, { useState } from "react";
 import {
   Book,
@@ -95,82 +102,112 @@ export function Setup() {
   return (
     <div className="welcome">
       <div className="welcome-top">
-        <h1><Brand/></h1>
-        <Link cls="try" on={() => location.assign("/?demo")}><PlayCircle/>جرّب بيانات تجريبية</Link>
+        <h1>
+          <Brand />
+        </h1>
+        <Link cls="try" on={() => location.assign("/?demo")}>
+          <PlayCircle />
+          جرّب بيانات تجريبية
+        </Link>
       </div>
-      <Studio/>
-    <form className="onboard"
-      onSubmit={(e) => {
-        e.preventDefault();
-        void start();
-      }}
-    >
-      <div className="onboard-title"><h2>إعداد الدفتر</h2><p>أدخل بيانات منشأتك وأول مستودع لتبدأ.</p></div>
-      <section>
-      <Heading><Building2/>معلومات المنشأة</Heading>
-      <div className="pair">
-      <Field
-        label="اسم المالك" placeholder="الاسم الكامل"
-        required
-        v={s.owner}
-        set={(owner) => set({ owner })}
-      />
-      <Field
-        label="اسم المنشأة" placeholder="اسم الشركة أو المحل"
-        required
-        v={s.name}
-        set={(name) => set({ name })}
-      />
-      </div>
-      <details className="logo-choice">
-        <summary><ImagePlus/>شعار المنشأة <small>اختياري</small></summary>
-        <Upload image label="اختيار صورة" on={(logo) => set({ logo })} />
-        {by(b.files, s.logo)?.name}
-      </details>
-      </section><section><Heading><WarehouseIcon/>أول مستودع</Heading>
-      <div className="pair">
-      <Field
-        label="اسم المستودع" placeholder="مثال، مستودع سحاب"
-        v={s.warehouse}
-        required
-        set={(warehouse) => set({ warehouse })}
-      />
-      <Field
-        label="النشاط" placeholder="نوع البضاعة أو الخدمة"
-        required
-        v={s.activity}
-        set={(activity) => set({ activity })}
-      />
-      </div>
-      <Toggle v={s.stock} set={(stock) => set({ stock })}>
-        تتبّع كميات المخزون
-      </Toggle>
-      <div className="pair">
-        <Field
-          label="رصيد الصندوق الافتتاحي"
-          v={s.amount}
-          type="decimal"
-          placeholder="0.000"
-          set={(amount) => set({ amount })}
-        />
-        <Field
-          label="بتاريخ"
-          required
-          type="date"
-          v={s.date}
-          set={(date) => set({ date })}
-        />
-      </div>
-      <Toggle v={s.opening} set={(opening) => set({ opening })}>
-        إضافة ذمم افتتاحية للعملاء والموردين
-      </Toggle>
-      </section>
-      <Primary>فتح الدفتر <ArrowLeft/></Primary>
-      <details className="restore-choice">
-        <summary><RotateCcw/>استعادة نسخة احتياطية</summary>
-        <Backups restoreOnly />
-      </details>
-    </form></div>
+      <Studio />
+      <form
+        className="onboard"
+        onSubmit={(e) => {
+          e.preventDefault();
+          void start();
+        }}
+      >
+        <div className="onboard-title">
+          <h2>إعداد الدفتر</h2>
+          <p>أدخل بيانات منشأتك وأول مستودع لتبدأ.</p>
+        </div>
+        <section>
+          <Heading>
+            <Building2 />
+            معلومات المنشأة
+          </Heading>
+          <div className="pair">
+            <Field
+              label="اسم المالك"
+              placeholder="الاسم الكامل"
+              required
+              v={s.owner}
+              set={(owner) => set({ owner })}
+            />
+            <Field
+              label="اسم المنشأة"
+              placeholder="اسم الشركة أو المحل"
+              required
+              v={s.name}
+              set={(name) => set({ name })}
+            />
+          </div>
+          <details className="logo-choice">
+            <summary>
+              <ImagePlus />
+              شعار المنشأة <small>اختياري</small>
+            </summary>
+            <Upload image label="اختيار صورة" on={(logo) => set({ logo })} />
+            {by(b.files, s.logo)?.name}
+          </details>
+        </section>
+        <section>
+          <Heading>
+            <WarehouseIcon />
+            أول مستودع
+          </Heading>
+          <div className="pair">
+            <Field
+              label="اسم المستودع"
+              placeholder="مثال، مستودع سحاب"
+              v={s.warehouse}
+              required
+              set={(warehouse) => set({ warehouse })}
+            />
+            <Field
+              label="النشاط"
+              placeholder="نوع البضاعة أو الخدمة"
+              required
+              v={s.activity}
+              set={(activity) => set({ activity })}
+            />
+          </div>
+          <Toggle v={s.stock} set={(stock) => set({ stock })}>
+            تتبّع كميات المخزون
+          </Toggle>
+          <div className="pair">
+            <Field
+              label="رصيد الصندوق الافتتاحي"
+              v={s.amount}
+              type="decimal"
+              placeholder="0.000"
+              set={(amount) => set({ amount })}
+            />
+            <Field
+              label="بتاريخ"
+              required
+              type="date"
+              v={s.date}
+              set={(date) => set({ date })}
+            />
+          </div>
+          <Toggle v={s.opening} set={(opening) => set({ opening })}>
+            إضافة ذمم افتتاحية للعملاء والموردين
+          </Toggle>
+        </section>
+        <Primary>
+          فتح الدفتر <ArrowLeft />
+        </Primary>
+        <details className="restore-choice">
+          <summary>
+            <RotateCcw />
+            استعادة نسخة احتياطية
+          </summary>
+          <Backups restoreOnly />
+        </details>
+      </form>
+    </div>
   );
 }
 export function Settings() {

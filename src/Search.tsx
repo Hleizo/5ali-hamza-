@@ -34,27 +34,23 @@ export function SearchPage() {
           id: x.id,
           page: "contact",
         })),
-        ...b.products
-          .filter(scope(w))
-          .map((x) => ({
-            name: x.name,
-            note: x.sku,
-            id: x.id,
-            page: "product",
-          })),
-        ...b.entries
-          .filter(scope(w))
-          .map((x) => ({
-            name: x.ref,
-            note:
-              x.external +
-              " " +
-              x.lines.map((x) => x.name).join(" ") +
-              " " +
-              (by(b.contacts, x.contact)?.name || ""),
-            id: x.id,
-            page: "detail",
-          })),
+        ...b.products.filter(scope(w)).map((x) => ({
+          name: x.name,
+          note: x.sku,
+          id: x.id,
+          page: "product",
+        })),
+        ...b.entries.filter(scope(w)).map((x) => ({
+          name: x.ref,
+          note:
+            x.external +
+            " " +
+            x.lines.map((x) => x.name).join(" ") +
+            " " +
+            (by(b.contacts, x.contact)?.name || ""),
+          id: x.id,
+          page: "detail",
+        })),
       ].map((x) => ({ ...x, key: normalize(x.name + " " + x.note) })),
     [b, w],
   );
