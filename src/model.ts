@@ -1,5 +1,8 @@
 import { z } from "zod";
 import Decimal from "decimal.js";
+
+// Set before creating schemas so Zod skips its dynamic Function probe under CSP.
+z.config({ jitless: true });
 Decimal.set({ precision: 36, rounding: Decimal.ROUND_HALF_UP });
 export const uid = () => crypto.randomUUID() as string;
 export const digits = (s: string) =>
