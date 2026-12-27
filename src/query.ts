@@ -69,7 +69,7 @@ export function query(
     a = shift(a, 0, -1);
     z = shift(month(), -1);
   }
-  if (places.length === 1) w = places[0].id;
+  if (places.length === 1) w = places[0]!.id;
   const r = report(b, l, w, a, z),
     c = people[0],
     match = (e: Entry) => !c || e.contact === c.id;

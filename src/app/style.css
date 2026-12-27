@@ -1067,6 +1067,9 @@ details[open] > :not(summary) {
   padding: 0;
   max-width: none;
 }
+.auth-screen .auth-pass { display:flex;position:relative;align-items:center }
+.auth-pass .icon {position:absolute;right:4px;color:var(--accent)}
+.auth-pass input {padding-right:48px;width:100%}
 .welcome {
   max-width: 630px;
   margin: auto;

@@ -6,6 +6,8 @@ import {
   RotateCcw,
   PlayCircle,
 } from "lucide-react";
+import { Migration } from "./Migration";
+import { Logout } from "./Login";
 import { Brand, Studio } from "./Studio";
 import React, { useState } from "react";
 import {
@@ -62,7 +64,7 @@ function addWarehouse(b: Book, x: Warehouse, n: string, date: string) {
     });
 }
 export function Setup() {
-  const { save, b, switchW, go } = useApp();
+  const { save, b, switchW, go, demo } = useApp();
   const [s, set] = useDraft(() => ({
     name: "",
     owner: "",
@@ -207,6 +209,7 @@ export function Setup() {
           <Backups restoreOnly />
         </details>
       </form>
+      {!demo && <Logout />}
     </div>
   );
 }
@@ -272,9 +275,11 @@ export function Settings() {
             ]}
           />
           <p className="quiet">
-            بياناتك في هذا المتصفح على هذا الجهاز فقط. ما في مزامنة، ومسح بيانات
-            المتصفح بحذفها. احتفظ بنسخة احتياطية.
+            {demo
+              ? "البيانات التجريبية محفوظة في هذا المتصفح فقط."
+              : "تتم مزامنة دفتر المنشأة بين أجهزتك. احتفظ بنسخة احتياطية."}
           </p>
+          {!demo && <Logout />}
           <Link on={() => location.assign(demo ? "/" : "/?demo")}>
             {demo ? "العودة لدفتر المنشأة" : "تجربة دفتر منفصل"}
           </Link>
@@ -883,7 +888,7 @@ function Edit() {
   );
 }
 function Backups({ restoreOnly = false }: { restoreOnly?: boolean }) {
-  const { repo, b, save, notify, go, switchW } = useApp(),
+  const { repo, b, save, notify, go, switchW, demo } = useApp(),
     [data, set] = useState<Awaited<ReturnType<Repository["preview"]>>>();
   return (
     <>
@@ -901,60 +906,66 @@ function Backups({ restoreOnly = false }: { restoreOnly?: boolean }) {
           تنزيل نسخة احتياطية
         </Primary>
       )}
-      <label className="field">
-        استعادة نسخة
-        <input
-          type="file"
-          accept=".json"
-          onChange={async (e) => {
-            set(undefined);
-            try {
-              if (e.target.files?.[0])
-                set(await repo.preview(e.target.files[0]));
-            } catch {
-              notify("نسخة غير صالحة أو غير متوافقة مع هذا الدفتر");
-            }
-          }}
-        />
-      </label>
-      {data && (
+      {!demo ? (
+        <Migration />
+      ) : (
         <>
-          <Row
-            title={data.book.profile.name}
-            note={
-              data.book.entries.length +
-              " حركة · " +
-              data.book.files.length +
-              " مرفق"
-            }
-            end={
-              <Money
-                n={
-                  report(data.book, ledger(data.book), "", "", "9999-12-31")
-                    .current
+          <label className="field">
+            استعادة نسخة
+            <input
+              type="file"
+              accept=".json"
+              onChange={async (e) => {
+                set(undefined);
+                try {
+                  if (e.target.files?.[0])
+                    set(await repo.preview(e.target.files[0]));
+                } catch {
+                  notify("نسخة غير صالحة أو غير متوافقة مع هذا الدفتر");
+                }
+              }}
+            />
+          </label>
+          {data && (
+            <>
+              <Row
+                title={data.book.profile.name}
+                note={
+                  data.book.entries.length +
+                  " حركة · " +
+                  data.book.files.length +
+                  " مرفق"
+                }
+                end={
+                  <Money
+                    n={
+                      report(data.book, ledger(data.book), "", "", "9999-12-31")
+                        .current
+                    }
+                  />
                 }
               />
-            }
-          />
-          <Link
-            cls="red"
-            on={async () => {
-              if (
-                confirm("استبدال جميع بيانات الدفتر بهذه النسخة؟") &&
-                (await save(
-                  (copy) => Object.assign(copy, data.book, { rev: b.rev }),
-                  { action: "استعادة نسخة" },
-                  data.files,
-                  true,
-                ))
-              ) {
-                switchW(active(data.book.warehouses)[0]?.id || "");
-                go("home", {}, true);
-              }
-            }}
-          >
-            تأكيد الاستعادة
-          </Link>
+              <Link
+                cls="red"
+                on={async () => {
+                  if (
+                    confirm("استبدال جميع بيانات الدفتر بهذه النسخة؟") &&
+                    (await save(
+                      (copy) => Object.assign(copy, data.book, { rev: b.rev }),
+                      { action: "استعادة نسخة" },
+                      data.files,
+                      true,
+                    ))
+                  ) {
+                    switchW(active(data.book.warehouses)[0]?.id || "");
+                    go("home", {}, true);
+                  }
+                }}
+              >
+                تأكيد الاستعادة
+              </Link>
+            </>
+          )}
         </>
       )}
     </>

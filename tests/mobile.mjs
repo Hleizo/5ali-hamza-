@@ -45,8 +45,9 @@ for (const engine of [chromium, webkit]) {
       );
     };
     try {
+      await (await import("./browser-api.mjs")).loggedOut(p);
       await p.goto(url);
-      await p.getByText("فتح الدفتر").waitFor();
+      await p.getByText("تسجيل الدخول").waitFor();
       await shot("setup");
       await tap("جرّب بيانات تجريبية");
       await p.getByText("960.000").first().waitFor();

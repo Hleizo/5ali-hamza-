@@ -1,4 +1,4 @@
-import Decimal from "decimal.js";
+import { Decimal } from "decimal.js";
 import {
   Book,
   Entry,
@@ -103,7 +103,7 @@ export function ledger(b: Book, until = today()) {
     function money(id: string, amount: number) {
       const ac = accounts.get(id);
       check(
-        ac && (!ac.w || ac.w === e.w || k === "transfer"),
+        ac && (!ac.w || ac.w === e.w || (k === "transfer" && id === e.dest)),
         "اختر حساباً صحيحاً",
       );
       cash.set(id, (cash.get(id) || 0) + amount);
@@ -138,7 +138,7 @@ export function ledger(b: Book, until = today()) {
         "تحقق من مجموع البنود والخصم والضريبة",
       );
       if (k === "move" || k === "stock")
-        check(e.lines.length === 1 && e.lines[0].product, "اختر الصنف");
+        check(e.lines.length === 1 && e.lines[0]!.product, "اختر الصنف");
       if (ret) {
         const d = debts.get(e.parent);
         check(
@@ -356,9 +356,10 @@ export function reverse(b: Book, id: string, reason: string) {
   const e = by(b.entries, id);
   check(e && !e.reversed && reason.trim(), "أدخل سبب التصحيح");
   check(e.date > b.profile.locked, "الفترة مقفلة");
-  if (e.kind === "expense")
+  if (bill(e))
     for (const t of posted(b))
-      if (t.parent === id && t.kind === "out") reverse(b, t.id, reason);
+      if (t.parent === id && ["in", "out"].includes(t.kind))
+        reverse(b, t.id, reason);
   const rest = posted(b).filter((t) => t.id !== id);
   check(
     !rest.some((t) => t.parent === id || t.alloc.some((l) => l.id === id)),

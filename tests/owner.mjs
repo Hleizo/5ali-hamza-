@@ -1,3 +1,5 @@
+import { signIn } from "./browser-api.mjs";
+import { randomUUID } from "node:crypto";
 import { chromium } from "playwright";
 import assert from "node:assert/strict";
 import fs from "node:fs";
@@ -26,8 +28,9 @@ const shot = async (name) => {
     false,
   );
 };
+const servers = [];
 try {
-  await p.goto(url);
+  servers.push(await signIn(p, url));
   await fill("اسم المالك", "مالك افتراضي");
   await fill(
     "اسم المنشأة",
@@ -78,15 +81,14 @@ try {
   const page = await fresh.newPage();
   page.setDefaultTimeout(8000);
   page.on("dialog", (d) => d.accept());
-  await page.goto(url);
+  servers.push(await signIn(page, url));
   await page.getByText("استعادة نسخة احتياطية", { exact: true }).tap();
-  await page
-    .locator('input[accept=".json"]')
-    .setInputFiles({
-      name: "owner.json",
-      mimeType: "application/json",
-      buffer: fs.readFileSync(path),
-    });
+  await page.locator('input[accept=".json"]').setInputFiles({
+    name: "owner.json",
+    mimeType: "application/json",
+    buffer: fs.readFileSync(path),
+  });
+  await page.getByText("تنزيل نسخة قبل النقل").tap();
   await page.getByText("تأكيد الاستعادة").tap();
   await page.locator(".balance").getByText("1,080.000").waitFor();
   await fresh.close();
@@ -94,7 +96,7 @@ try {
   for (let i = 2; i <= 30; i++)
     book.warehouses.push({
       ...warehouse,
-      id: "wh" + i,
+      id: randomUUID(),
       name: "مستودع رقم " + i,
     });
   const sale = book.entries.find((e) => e.kind === "sale");
@@ -109,7 +111,7 @@ try {
   for (let i = 0; i < 210; i++)
     book.entries.push({
       ...payment,
-      id: "test" + i,
+      id: randomUUID(),
       ref: "WD-" + i,
       kind: "withdraw",
       alloc: [],
@@ -117,11 +119,17 @@ try {
       amount: i === 209 ? 1234567890 : 1,
       notes: "سحب تجريبي",
     });
-  await p.locator("input[type=file]").setInputFiles({
+  // Restore into a separate empty installation. Production never overwrites a populated book.
+  await p.unrouteAll({ behavior: "wait" });
+  await ctx.clearCookies();
+  servers.push(await signIn(p, url));
+  await p.getByText("استعادة نسخة احتياطية", { exact: true }).tap();
+  await p.locator('input[accept=".json"]').setInputFiles({
     name: "stress.json",
     mimeType: "application/json",
     buffer: Buffer.from(JSON.stringify(json)),
   });
+  await tap("تنزيل نسخة قبل النقل");
   await tap("تأكيد الاستعادة");
   await p.locator(".balance").waitFor();
   await p.setViewportSize({ width: 320, height: 740 });
@@ -168,4 +176,5 @@ try {
   throw e;
 } finally {
   await browser.close();
+  await Promise.all(servers.map((s) => s.close()));
 }

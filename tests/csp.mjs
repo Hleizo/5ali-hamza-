@@ -43,6 +43,7 @@ try {
       },
     });
   });
+  await (await import("./browser-api.mjs")).loggedOut(page);
   await page.goto(origin);
   await page.locator(".studio").waitFor();
   await page.goto(origin + "/?demo");

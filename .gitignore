@@ -4,6 +4,9 @@ out/
 public/vendor/
 public/*.png
 .env*
+backend/.env
+!backend/.env.example
+backend/node_modules/
 *.tsbuildinfo
 test-results/
 .playwright/

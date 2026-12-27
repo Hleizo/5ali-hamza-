@@ -1,0 +1,35 @@
+{
+  "name": "daftari-backend",
+  "version": "1.0.0",
+  "private": true,
+  "type": "module",
+  "engines": {
+    "node": "24.x"
+  },
+  "scripts": {
+    "dev": "node scripts/domain.mjs && tsx watch src/server.ts",
+    "build": "node scripts/domain.mjs && tsc -p tsconfig.json",
+    "start": "node dist/server.js",
+    "check": "node scripts/domain.mjs && tsc --noEmit",
+    "test": "npm run build && node --test tests/*.test.mjs",
+    "check:connection": "node dist/utils/check-connection.js"
+  },
+  "dependencies": {
+    "@supabase/supabase-js": "^2.121.0",
+    "cors": "^2.8.6",
+    "decimal.js": "^10.6.0",
+    "dotenv": "^18.0.10",
+    "express": "^5.3.0",
+    "express-rate-limit": "^8.7.6",
+    "helmet": "^9.0.0",
+    "zod": "^4.6.7"
+  },
+  "devDependencies": {
+    "@electric-sql/pglite": "^0.6.4",
+    "@types/cors": "^2.8.19",
+    "@types/express": "^5.0.6",
+    "@types/node": "^24.19.5",
+    "tsx": "^4.23.16",
+    "typescript": "^7.1.2"
+  }
+}

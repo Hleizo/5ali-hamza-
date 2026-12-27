@@ -52,7 +52,7 @@ export async function fingerprint(blob: Blob) {
     (n) => n.toString(16).padStart(2, "0"),
   ).join("");
 }
-class Local implements Repository {
+export class Local implements Repository {
   constructor(private sandbox: boolean) {}
   private db() {
     return openDB("daftari-" + (this.sandbox ? "demo" : "owner"), 1, {

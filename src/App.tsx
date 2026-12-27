@@ -29,6 +29,10 @@ import {
 } from "lucide-react";
 import { Book, today, month, end, shift, kinds, active, Kind } from "./model";
 import { ledger, report } from "./accounting";
+import { Remote, authoritative } from "./remote";
+import { Login } from "./Login";
+import { AccessError } from "./api";
+import { uid } from "./model";
 import { repository } from "./repository";
 import {
   AppContext,
@@ -98,9 +102,31 @@ const titles: Record<string, string> = {
 const paths = (p: string) =>
   ["manager", "admin"].includes(p) ? "/" + p + "/" : "/";
 export default function App() {
+  const [mode, setMode] = useState<"demo" | "owner" | "login">();
+  useEffect(() => {
+    const test = new URLSearchParams(location.search).has("demo");
+    setMode(test ? "demo" : "owner");
+    if (test) return;
+    const logout = () => {
+      document.title = "دفتري";
+      setMode("login");
+    };
+    window.addEventListener("daftari-logout", logout);
+    return () => window.removeEventListener("daftari-logout", logout);
+  }, []);
+  if (!mode)
+    return (
+      <main className="loader">
+        <Brand />
+      </main>
+    );
+  if (mode === "login") return <Login ready={() => setMode("owner")} />;
+  return <Workspace demo={mode === "demo"} />;
+}
+function Workspace({ demo }: { demo: boolean }) {
   const [direction, move] = useState("enter");
   const [b, setBook] = useState<Book>(),
-    [demo, setDemo] = useState(false),
+    [attempt, reload] = useState(0),
     [w, setW] = useState(""),
     [route, setRoute] = useState<Route>({ page: "home" }),
     [error, setError] = useState(""),
@@ -110,7 +136,7 @@ export default function App() {
     [modal, setModal] = useState(""),
     [dates, setDates] = useState([month(), end()]),
     [clock, tick] = useState("");
-  const repo = useMemo(() => repository(demo), [demo]),
+  const repo = useMemo(() => (demo ? repository(true) : new Remote()), [demo]),
     dirty = useRef(false),
     reviewBack = useRef<(() => void) | null>(null),
     returning = useRef(false),
@@ -122,11 +148,14 @@ export default function App() {
     if (b) document.title = b.profile.title;
   }, [b]);
   const [from, to] = dates;
-  const l = useMemo(() => b && ledger(b), [b, clock.slice(0, 10)]),
+  const l = useMemo(
+      () => b && (authoritative(b) ?? ledger(b)),
+      [b, clock.slice(0, 10)],
+    ),
     r = useMemo(() => b && l && report(b, l, w, from, to), [b, l, w, from, to]);
   useEffect(() => {
-    const test = new URLSearchParams(location.search).has("demo");
-    setDemo(test);
+    let live = true;
+    setError("");
     const page = location.pathname.split("/")[1] || "home",
       initial = {
         page: page === "admin" || page === "manager" ? page : "home",
@@ -137,17 +166,17 @@ export default function App() {
       { ...history.state, app: initial, depth: 0, modal: "", y: 0 },
       "",
     );
-    repository(test)
+    repo
       .load()
       .then((data) => {
+        if (!live) return;
         setBook(data);
         setW(active(data.warehouses)[0]?.id || "");
       })
-      .catch(() =>
-        setError(
-          "تعذّر فتح السجل المحلي. تأكد من توفر مساحة والتخزين في المتصفح.",
-        ),
-      );
+      .catch((err) => {
+        if (live && !(err instanceof AccessError))
+          setError(demo ? "تعذّر فتح الدفتر التجريبي" : validMessage(err));
+      });
     if (process.env.NODE_ENV === "production" && "serviceWorker" in navigator)
       navigator.serviceWorker
         .register("/sw.js")
@@ -200,6 +229,7 @@ export default function App() {
     }
     addEventListener("beforeunload", unload);
     return () => {
+      live = false;
       clearInterval(timer);
       document.removeEventListener("visibilitychange", refresh);
       window.removeEventListener("focus", refresh);
@@ -208,7 +238,41 @@ export default function App() {
       visualViewport?.removeEventListener("resize", resize);
       visualViewport?.removeEventListener("scroll", resize);
     };
-  }, []);
+  }, [repo, attempt]);
+  useEffect(() => {
+    if (!(repo instanceof Remote) || !b) return;
+    let activeRequest = false,
+      alive = true;
+    const sync = async () => {
+      if (!alive || document.hidden || saving.current || activeRequest) return;
+      activeRequest = true;
+      try {
+        const fresh = await repo.poll(b.rev);
+        if (!fresh || !alive || saving.current || repo.current !== b) return;
+        if (dirty.current || reviewBack.current) {
+          setError("تغيّر الدفتر على جهاز آخر. أغلق النموذج لمراجعة التحديث.");
+          return;
+        }
+        setBook(repo.accept(fresh));
+        if (w && !active(fresh.warehouses).some((x) => x.id === w))
+          setW(active(fresh.warehouses)[0]?.id || "");
+        setError("");
+      } catch {
+        if (alive) setToast("تعذّرت المزامنة. قد لا تكون الأرصدة محدّثة.");
+      } finally {
+        activeRequest = false;
+      }
+    };
+    const timer = setInterval(sync, 30000);
+    window.addEventListener("online", sync);
+    document.addEventListener("visibilitychange", sync);
+    return () => {
+      alive = false;
+      clearInterval(timer);
+      window.removeEventListener("online", sync);
+      document.removeEventListener("visibilitychange", sync);
+    };
+  }, [repo, b, w]);
   useEffect(() => {
     const pop = () => {
       if (returning.current) {
@@ -310,6 +374,7 @@ export default function App() {
   }
   const save: Context["save"] = async (fn, c, files, restore, keepDraft) => {
     if (!b || saving.current) return false;
+    c = { ...c, key: c.key || uid() };
     saving.current = true;
     busy(true);
     setError("");
@@ -338,7 +403,7 @@ export default function App() {
       <main role="status" className="loader">
         <Brand />
         {error || "—"}
-        {error && <Link on={() => location.reload()}>إعادة المحاولة</Link>}
+        {error && <Link on={() => reload((x) => x + 1)}>إعادة المحاولة</Link>}
       </main>
     );
   const page = route.page,

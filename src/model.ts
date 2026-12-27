@@ -1,5 +1,5 @@
 import { z } from "zod";
-import Decimal from "decimal.js";
+import { Decimal } from "decimal.js";
 
 // Set before creating schemas so Zod skips its dynamic Function probe under CSP.
 z.config({ jitless: true });

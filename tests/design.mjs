@@ -42,8 +42,9 @@ async function swipe(selector, dx, dy) {
   });
 }
 try {
+  await (await import("./browser-api.mjs")).loggedOut(p);
   await p.goto(url);
-  await p.getByText("فتح الدفتر").waitFor();
+  await p.getByText("تسجيل الدخول").waitFor();
   await shot("setup-wide", 1366, 900, 1450);
   await shot("setup");
   await shot("setup-small", 320, 690);
