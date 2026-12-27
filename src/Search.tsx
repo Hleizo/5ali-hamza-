@@ -90,7 +90,15 @@ type AssistantMessage = {
 
 export function Assistant(props: { panel?: boolean }) {
   const { demo } = useApp();
-  return demo ? <LocalAssistant {...props} /> : <RemoteAssistant {...props} />;
+  return demo ? (
+    typeof navigator !== "undefined" && !navigator.onLine ? (
+      <LocalAssistant {...props} />
+    ) : (
+      <RemoteAssistant {...props} demo />
+    )
+  ) : (
+    <RemoteAssistant {...props} />
+  );
 }
 
 function fallbackText(reason: Fallback["local"]) {
@@ -106,7 +114,13 @@ function fallbackText(reason: Fallback["local"]) {
   }
 }
 
-function RemoteAssistant({ panel = false }: { panel?: boolean }) {
+function RemoteAssistant({
+  panel = false,
+  demo = false,
+}: {
+  panel?: boolean;
+  demo?: boolean;
+}) {
   const { b, w, go } = useApp();
   const [q, setQ] = useState("");
   const [thread] = useState(uid);
@@ -120,7 +134,9 @@ function RemoteAssistant({ panel = false }: { panel?: boolean }) {
   useEffect(() => {
     let live = true;
     void api
-      .json<{ enabled: boolean }>("/api/assistant/status")
+      .json<{ enabled: boolean }>(
+        demo ? "/api/assistant/demo/status" : "/api/assistant/status",
+      )
       .then(({ enabled }) => {
         if (live) setConfigured(enabled);
       })
@@ -135,7 +151,7 @@ function RemoteAssistant({ panel = false }: { panel?: boolean }) {
     return () => {
       live = false;
     };
-  }, []);
+  }, [demo]);
 
   useEffect(() => {
     if (panel && body.current)
@@ -153,12 +169,10 @@ function RemoteAssistant({ panel = false }: { panel?: boolean }) {
     setPending(true);
     setMessages((current) => [...current, { id, thread, question }]);
     try {
-      const result = await api.json<Answer | Fallback>("/api/assistant/ask", {
-        thread,
-        id,
-        question,
-        scope: w || "",
-      });
+      const result = await api.json<Answer | Fallback>(
+        demo ? "/api/assistant/demo/ask" : "/api/assistant/ask",
+        demo ? { question } : { thread, id, question, scope: w || "" },
+      );
       setMessages((current) =>
         current.map((message) =>
           message.id !== id
@@ -278,7 +292,8 @@ function RemoteAssistant({ panel = false }: { panel?: boolean }) {
     <>
       {panel ? (
         <div className="ask-scope">
-          <Warehouse /> <span>{wh(b, w)}</span> · مساعد الذكاء الاصطناعي
+          <Warehouse /> <span>{wh(b, w)}</span> ·{" "}
+          {demo ? "مساعد تجريبي بالذكاء الاصطناعي" : "مساعد الذكاء الاصطناعي"}
         </div>
       ) : (
         form
@@ -297,8 +312,9 @@ function RemoteAssistant({ panel = false }: { panel?: boolean }) {
         {!messages.length && configured !== false && (
           <>
             <p className="ask-start">
-              اسأل عن الدفتر أو اطلب تجهيز مسودة. لن تُحفظ أي حركة إلا بعد
-              تأكيدك.
+              {demo
+                ? "هذه نسخة تجريبية تستخدم بيانات عينة فقط. لن تُحفظ أي تغييرات."
+                : "اسأل عن الدفتر أو اطلب تجهيز مسودة. لن تُحفظ أي حركة إلا بعد تأكيدك."}
             </p>
             <Heading>أسئلة مقترحة</Heading>
             {examples.map((example) => (

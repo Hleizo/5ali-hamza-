@@ -11,6 +11,7 @@ const page = await browser.newPage({
 });
 const server = await signIn(page, "http://127.0.0.1:4173");
 const requests = [];
+const demoRequests = [];
 const draftKey = randomUUID();
 const draftTarget = {
   page: "detail",
@@ -20,54 +21,69 @@ const draftTarget = {
 let asks = 0;
 
 try {
-  await page.route(/\/api\/assistant\/(status|ask|decision)$/, async (route) => {
-    const path = new URL(route.request().url()).pathname;
-    if (path.endsWith("/status")) {
-      await route.fulfill({ json: { enabled: true } });
-      return;
-    }
-    if (path.endsWith("/ask")) {
+  await page.route(
+    /\/api\/assistant\/(?:demo\/(?:status|ask)|(?:status|ask|decision))$/,
+    async (route) => {
+      const path = new URL(route.request().url()).pathname;
+      if (path.endsWith("/status")) {
+        await route.fulfill({ json: { enabled: true } });
+        return;
+      }
+      if (path === "/api/assistant/demo/ask") {
+        demoRequests.push({
+          path,
+          body: route.request().postDataJSON(),
+        });
+        await route.fulfill({
+          json: {
+            parts: [{ text: "إجابة عن بيانات العينة", links: [] }],
+          },
+        });
+        return;
+      }
+      if (path.endsWith("/ask")) {
+        const body = route.request().postDataJSON();
+        requests.push({ path, body });
+        asks += 1;
+        await route.fulfill({
+          json: {
+            parts:
+              asks === 1
+                ? [{ text: "وصل جواب الذكاء الاصطناعي", links: [] }]
+                : [
+                    {
+                      text: "مسودة جاهزة",
+                      links: [],
+                      draft: {
+                        key: draftKey,
+                        state: "pending",
+                        target: draftTarget,
+                      },
+                    },
+                  ],
+          },
+        });
+        return;
+      }
       const body = route.request().postDataJSON();
       requests.push({ path, body });
-      asks += 1;
       await route.fulfill({
         json: {
-          parts:
-            asks === 1
-              ? [{ text: "وصل جواب الذكاء الاصطناعي", links: [] }]
-              : [
-                  {
-                    text: "مسودة جاهزة",
-                    links: [],
-                    draft: {
-                      key: draftKey,
-                      state: "pending",
-                      target: draftTarget,
-                    },
-                  },
-                ],
+          parts: [
+            {
+              text: "مسودة جاهزة",
+              links: [],
+              draft: {
+                key: draftKey,
+                state: body.action,
+                target: draftTarget,
+              },
+            },
+          ],
         },
       });
-      return;
-    }
-    const body = route.request().postDataJSON();
-    requests.push({ path, body });
-    await route.fulfill({
-      json: {
-        parts: [
-          {
-            text: "مسودة جاهزة",
-            links: [],
-            draft: {
-              key: draftKey,
-              state: body.action,
-              target: draftTarget,
-            },
-          },
-        ],
-      },
-    });
-  });
+    },
+  );
 
   await page.locator('[name="اسم المالك"]').fill("مالك الاختبار");
   await page.locator('[name="اسم المنشأة"]').fill("شركة الاختبار");
@@ -94,7 +110,19 @@ try {
   assert.ok(requests[0].body.scope);
   assert.equal(requests[2].path, "/api/assistant/decision");
   assert.equal(requests[2].body.action, "confirm");
-  console.log("owner assistant API and draft confirmation passed");
+
+  await page.goto("http://127.0.0.1:4173/?demo");
+  await page.getByRole("button", { name: "اسأل دفتري", exact: true }).click();
+  await page.locator('[name="سؤال للمساعد"]').fill("كم رصيد العينة؟");
+  await page.getByRole("button", { name: "إرسال السؤال", exact: true }).click();
+  await page.getByText("إجابة عن بيانات العينة", { exact: true }).waitFor();
+  assert.deepEqual(demoRequests, [
+    {
+      path: "/api/assistant/demo/ask",
+      body: { question: "كم رصيد العينة؟" },
+    },
+  ]);
+  console.log("owner AI drafts and public synthetic demo AI passed");
 } finally {
   await browser.close();
   await server.close();

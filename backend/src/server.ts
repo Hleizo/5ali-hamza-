@@ -5,6 +5,8 @@ import { database } from "./repositories/database.js";
 import { env } from "./config/env.js";
 import { verifyUser } from "./repositories/auth.js";
 import { createApp } from "./app.js";
+import { demoAssistantRoutes } from "./routes/demo-assistant.js";
+const provider=cloudflare(env)
 const app = createApp({
   auth: authentication({
     ownerId: env.OWNER_USER_ID,
@@ -13,7 +15,8 @@ const app = createApp({
     key: env.SUPABASE_PUBLISHABLE_KEY,
     production: env.NODE_ENV === "production",
   }),
-  business: business(database,cloudflare(env)),
+  business: business(database,provider),
+  demoAssistant: demoAssistantRoutes(provider),
   origin: env.FRONTEND_URL,
   ownerId: env.OWNER_USER_ID,
   production: env.NODE_ENV === "production",

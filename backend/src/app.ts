@@ -13,6 +13,7 @@ export function createApp(options: {
   production: boolean;
   auth?: express.Router;
   business?: express.Router;
+  demoAssistant?: express.Router;
 }) {
   const app = express();
   app.disable("x-powered-by");
@@ -58,6 +59,12 @@ export function createApp(options: {
     }
     next();
   });
+  if (options.demoAssistant)
+    app.use(
+      "/api/assistant/demo",
+      express.json({ limit: "8kb" }),
+      options.demoAssistant,
+    );
   app.use(routes(requireOwner(options.verify, options.ownerId)));
   if (options.business)
     app.use("/api", express.json({ limit: "16mb" }), options.business);

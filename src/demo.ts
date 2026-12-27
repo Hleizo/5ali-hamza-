@@ -72,7 +72,7 @@ export function demo() {
   ];
   const common = {
     ...blankLine(),
-    name: b.products[0].name,
+    name: b.products[0]!.name,
     unit: "صندوق",
     product: "p",
   };
