@@ -4,7 +4,7 @@ with app as (
   where n.nspname in ('public','daftari_private') and c.relkind in ('r','v')
 ), routines as (
   select p.* from pg_proc p join pg_namespace n on n.oid=p.pronamespace
-  where n.nspname='daftari_private' or (n.nspname='public' and p.proname in ('post_entry','commit_book','read_book'))
+  where n.nspname='daftari_private' or (n.nspname='public' and p.proname in ('post_entry','commit_book','read_book','assistant_history'))
 ), roles as (
   select unnest(array['anon','authenticated','service_role']) as r
 )

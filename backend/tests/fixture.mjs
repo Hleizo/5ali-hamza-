@@ -21,4 +21,5 @@ export async function installFixture(exec) {
       "utf8",
     ),
   );
+  await exec(readFileSync(new URL("../supabase/migrations/20261227220000_assistant.sql",import.meta.url),"utf8"));
 }

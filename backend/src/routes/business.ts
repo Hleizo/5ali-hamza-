@@ -1,3 +1,5 @@
+import {assistantRoutes} from "./assistant.js"
+import type {Provider} from "../assistant/cloudflare.js"
 import express, {
   Router,
   type Request,
@@ -90,11 +92,12 @@ const image = (data: Buffer, type: string) =>
           data.toString("ascii", 8, 12) === "WEBP"
         : type === "application/pdf" &&
           data.toString("ascii", 0, 5) === "%PDF-";
-export function business(factory: (token: string, id: string) => Database) {
+export function business(factory: (token: string, id: string) => Database,provider?:Provider) {
   const router = Router();
   function db(req: Request, res: Response) {
     return factory(res.locals.token, req.ownerId!);
   }
+  router.use("/assistant",assistantRoutes(db,provider))
   router.put(
     "/files/:hash",
     express.raw({

@@ -1,4 +1,5 @@
 import { authentication } from "./controllers/auth.js";
+import {cloudflare} from "./assistant/cloudflare.js"
 import { business } from "./routes/business.js";
 import { database } from "./repositories/database.js";
 import { env } from "./config/env.js";
@@ -12,7 +13,7 @@ const app = createApp({
     key: env.SUPABASE_PUBLISHABLE_KEY,
     production: env.NODE_ENV === "production",
   }),
-  business: business(database),
+  business: business(database,cloudflare(env)),
   origin: env.FRONTEND_URL,
   ownerId: env.OWNER_USER_ID,
   production: env.NODE_ENV === "production",

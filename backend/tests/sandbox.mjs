@@ -6,7 +6,7 @@ import { createApp } from "../dist/app.js";
 import { business } from "../dist/routes/business.js";
 import { authentication } from "../dist/controllers/auth.js";
 
-export async function sandbox(origin) {
+export async function sandbox(origin,provider) {
   const sql = new PGlite();
   const ownerId = randomUUID(),
     other = randomUUID(),
@@ -24,6 +24,7 @@ export async function sandbox(origin) {
     }
   }
   const repo = {
+    chat:(op,payload)=>rpc("select public.assistant_history($1,$2) as value",[op,payload]),
     read: (rev) => rpc("select public.read_book($1) as value", [rev]),
     commit: (rev, key, data) =>
       rpc("select public.commit_book($1,$2,$3) as value", [rev, key, data]),
@@ -54,11 +55,12 @@ export async function sandbox(origin) {
     ...config,
     auth,
     verify: async (token) => (token === "test-access" ? ownerId : null),
-    business: business(() => repo),
+    business: business(() => repo,provider),
   });
   const server = app.listen(0, "127.0.0.1");
   await once(server, "listening");
   return {
+    sql,repo,ownerId,other,
     url: "http://127.0.0.1:" + server.address().port,
     async close() {
       server.close();

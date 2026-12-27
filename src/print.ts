@@ -97,7 +97,11 @@ export function createPrint(b: Book, l: Ledger, d: Doc): PrintData {
   } else if (quote) {
     out.headers = header;
     let total = 0;
-    out.rows = d.rows.map(([item, q, unit, price]) => {
+    out.rows = d.rows.map((row) => {
+      const item = row[0] ?? "";
+      const q = row[1] ?? "0";
+      const unit = row[2] ?? "";
+      const price = row[3] ?? "0";
       const cost = round(dec(q).mul(dec(price)).mul(1000));
       total += cost;
       return [item, q, unit, price, format(cost)];

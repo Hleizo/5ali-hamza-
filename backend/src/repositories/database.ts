@@ -41,6 +41,7 @@ export function database(token: string, owner: string): Database {
     return data;
   }
   return {
+    chat:(op,payload)=>rpc("assistant_history",{op,payload}),
     read: (rev) => rpc("read_book", { known_revision: rev }),
     commit: (expected, operation, changes) =>
       rpc("commit_book", { expected, operation, changes }),

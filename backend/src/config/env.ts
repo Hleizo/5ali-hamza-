@@ -22,6 +22,10 @@ const settings = z
       .string()
       .trim()
       .regex(/^sb_publishable_[a-zA-Z0-9_-]+$/),
+    CLOUDFLARE_ACCOUNT_ID:z.string().trim().default(""),
+    CLOUDFLARE_API_TOKEN:z.string().trim().default(""),
+    AI_MODEL:z.literal("@cf/openai/gpt-oss-120b").default("@cf/openai/gpt-oss-120b"),
+    AI_MAX_TOKENS:z.coerce.number().int().min(256).max(2048).default(1024),
     OWNER_USER_ID: z.uuid(),
   })
   .safeParse(process.env);

@@ -7,6 +7,7 @@ export class Problem extends Error {
   }
 }
 export interface Database {
+  chat: (op:string,payload:Record<string,unknown>)=>Promise<unknown>;
   read: (rev: number) => Promise<Record<string, unknown>>;
   commit: (
     rev: number,
