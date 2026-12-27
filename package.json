@@ -5,7 +5,7 @@
     "dev": "next dev --webpack",
     "build": "node scripts/assets.mjs && next build --webpack && node scripts/offline.mjs",
     "start": "serve out -l tcp://127.0.0.1:4173 --no-clipboard",
-    "test:design": "node tests/design.mjs && node tests/assistant.mjs && node tests/activity.mjs && node tests/alerts.mjs",
+    "test:design": "node tests/design.mjs && node tests/assistant.mjs && node tests/assistant-ai.mjs && node tests/activity.mjs && node tests/alerts.mjs",
     "test:csp": "node tests/csp.mjs",
     "test:browser": "node tests/csp.mjs && node tests/mobile.mjs && node tests/owner.mjs && node tests/offline.mjs && node tests/documents.mjs && node tests/scan.mjs",
     "check": "tsc --noEmit",

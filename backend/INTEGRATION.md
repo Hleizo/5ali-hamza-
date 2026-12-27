@@ -28,7 +28,7 @@ All owner data below uses GET and POST /api/book. The resource names in the thir
 | Camera, image and PDF attachments, OCR | Authenticated private object storage by owner and content hash. Recognition and user review stay on device | files, attachments |
 | Manager, calendar, appointments, repeats, reminders, seen state | Stored tasks and reminder receipts. Notifications run while the app is open | tasks, appointments, reminders, seen |
 | Dashboard, debt aging, projections, reports, charts, dates and filters | Server ledger checked against database balances. Interactive filtering and drawing remain on the device | dashboard, reports, balances |
-| Search and Arabic question interface | Same deterministic parser over authenticated data, no external AI calls | search |
+| Search and Arabic question interface | Search remains local. The owner assistant sends questions to the authenticated backend, where Cloudflare Workers AI classifies intent and deterministic ledger logic supplies answers and draft previews. Demo mode remains local. | search, /api/assistant/ask |
 | Printing, PDF, sharing, spreadsheet and calendar exports | Existing device renderers use connected records and downloaded assets | documents, reports, tasks |
 | Backup, preview, restore and IndexedDB migration | Full structured backup plus private files. Hash, duplicate, reference, and financial checks, confirmation and result counts | backup, files, book |
 | Demo, animations, RTL, mobile controls and navigation | Separate local demo, existing layout, visual components, navigation and gestures | /?demo only, no business API writes |

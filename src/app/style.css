@@ -3137,6 +3137,63 @@ dialog.ask-panel {
   font-size: 0.85rem;
   color: var(--muted);
 }
+.assistant-turn {
+  display: grid;
+  gap: 8px;
+  margin-block: 16px;
+}
+.assistant-question {
+  justify-self: start;
+  max-width: 88%;
+  white-space: pre-wrap;
+  padding: 10px 13px;
+  border-radius: 16px 16px 16px 4px;
+  background: var(--tint);
+}
+.assistant-response {
+  min-width: 0;
+  padding-inline: 8px;
+}
+.assistant-response > p {
+  white-space: pre-wrap;
+  line-height: 1.65;
+}
+.assistant-warning {
+  color: #a12b20;
+  background: #fff2ef;
+  border-radius: 12px;
+  padding: 10px 12px;
+}
+.assistant-actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+  margin-block: 10px;
+}
+.assistant-actions strong {
+  flex-basis: 100%;
+}
+.assistant-actions button {
+  min-height: 40px;
+  padding: 7px 14px;
+  border: 1px solid var(--rule);
+  border-radius: 20px;
+  background: white;
+  color: var(--ink);
+}
+.assistant-actions button:first-of-type {
+  background: var(--accent);
+  border-color: var(--accent);
+  color: white;
+}
+.assistant-actions button:disabled {
+  opacity: 0.6;
+}
+.assistant-draft-state {
+  color: var(--muted);
+  font-size: 0.9rem;
+}
 .ask-panel form {
   display: flex;
   align-items: center;

@@ -281,11 +281,13 @@ function Workspace({ demo }: { demo: boolean }) {
     };
     const timer = setInterval(sync, 30000);
     window.addEventListener("online", sync);
+    window.addEventListener("daftari-refresh-book", sync);
     document.addEventListener("visibilitychange", sync);
     return () => {
       alive = false;
       clearInterval(timer);
       window.removeEventListener("online", sync);
+      window.removeEventListener("daftari-refresh-book", sync);
       document.removeEventListener("visibilitychange", sync);
     };
   }, [repo, b, w]);
