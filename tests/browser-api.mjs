@@ -21,5 +21,9 @@ export async function signIn(page, url, server) {
   return server;
 }
 export async function loggedOut(page) {
-  await page.route(/\/(api|auth)\//, (route) => route.fulfill({ status: 401 }));
+  await page.route(/\/(api|auth)\//, (route) =>
+    route.request().url().endsWith("/auth/status")
+      ? route.fulfill({ json: { hasSession: false } })
+      : route.fulfill({ status: 401 }),
+  );
 }

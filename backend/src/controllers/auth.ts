@@ -49,6 +49,14 @@ export function authentication(
       redirect: "error",
       signal: AbortSignal.timeout(12000),
     });
+  // Presence is only a startup hint. Protected requests still verify the token.
+  router.get("/status", (req, res) => {
+    res.json({
+      hasSession: Boolean(
+        cookie(req, "daftari_access") || cookie(req, "daftari_refresh"),
+      ),
+    });
+  });
   router.use((req, res, next) => {
     if (req.get("origin") !== config.origin) {
       res.sendStatus(403);

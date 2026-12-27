@@ -31,7 +31,7 @@ import { Book, today, month, end, shift, kinds, active, Kind } from "./model";
 import { ledger, report } from "./accounting";
 import { Remote, authoritative } from "./remote";
 import { Login } from "./Login";
-import { AccessError } from "./api";
+import { AccessError, api } from "./api";
 import { uid } from "./model";
 import { repository } from "./repository";
 import {
@@ -105,14 +105,30 @@ export default function App() {
   const [mode, setMode] = useState<"demo" | "owner" | "login">();
   useEffect(() => {
     const test = new URLSearchParams(location.search).has("demo");
-    setMode(test ? "demo" : "owner");
-    if (test) return;
+    if (test) {
+      setMode("demo");
+      return;
+    }
+    let checking = true;
+    void api.json<{ hasSession: boolean }>("/auth/status").then(
+      ({ hasSession }) => {
+        if (checking) setMode(hasSession ? "owner" : "login");
+      },
+      () => {
+        // The protected load handles network errors and older deployments.
+        if (checking) setMode("owner");
+      },
+    );
     const logout = () => {
+      checking = false;
       document.title = "دفتري";
       setMode("login");
     };
     window.addEventListener("daftari-logout", logout);
-    return () => window.removeEventListener("daftari-logout", logout);
+    return () => {
+      checking = false;
+      window.removeEventListener("daftari-logout", logout);
+    };
   }, []);
   if (!mode)
     return (

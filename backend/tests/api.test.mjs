@@ -29,6 +29,7 @@ test("owner HTTP contract, refresh, logout, concurrent revisions, reports and fi
     }
     if (status === 200) return r.json();
   }
+  assert.deepEqual(await request("/auth/status"), { hasSession: false });
   await request("/api/book", null, 401);
   await request(
     "/auth/login",
@@ -47,6 +48,7 @@ test("owner HTTP contract, refresh, logout, concurrent revisions, reports and fi
   assert.deepEqual(login, { authenticated: true });
   cookie = cookie.split("; ").find((x) => x.includes("refresh"));
   await request("/auth/refresh", {});
+  assert.deepEqual(await request("/auth/status"), { hasSession: true });
   await request("/api/session");
   let state = await request("/api/book");
   const w = uid(),
